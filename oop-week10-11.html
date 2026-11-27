@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOP · Weeks 10–11 · Promises, operators and safety nets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a fixed 1280x720 stage scaled to the window, like a slide. Chrome (kicker, title, caption, footer) is shared; each scene draws its own actors inside the content area. Controls and speaker notes sit under the stage. */
+:root {
+  --page: #E9EBF4;
+  --stage: #FFFFFF;
+  --ink: #1C2240;
+  --muted: #646C8C;
+  --teal: #2F3C7E;
+  --teal-d: #1F2A5C;
+  --tint: #E6E9F7;
+  --tint2: #F3F4FA;
+  --line: #D7DBEE;
+  --amber: #B5651D;
+  --amber-t: #FCEEDD;
+  --red: #B23A2C;
+  --red-t: #FBE8E5;
+  --green: #1B7A4E;
+  --green-t: #E1F3E9;
+  --code-bg: #1E2342;
+  --code-fg: #E2E6F6;
+  --code-dim: #8E97C6;
+  --code-kw: #F0B66A;
+  --code-hl: #343D72;
+  --note: #FFF4D6;
+  --note-edge: #E5C77A;
+  --f-head: "Source Serif 4", Cambria, Georgia, serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --move: 900ms;
+  --fade: 450ms;
+  --ui-bg: #FFFFFF;
+  --ui-fg: #1C2240;
+  --ui-line: #C9CEE3;
+  --notes-bg: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page: #10132A; --ui-bg: #1A1F3D; --ui-fg: #E2E6F6; --ui-line: #2E3560; --notes-bg: #1A1F3D; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --page: #10132A; --ui-bg: #1A1F3D; --ui-fg: #E2E6F6; --ui-line: #2E3560; --notes-bg: #1A1F3D; color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { :root { --move: 1ms; --fade: 1ms; } }
+
+body { background: var(--page); color: var(--ui-fg); font-family: var(--f-body); }
+.shell { max-width: 1400px; margin: 0 auto; padding-block: 14px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 10px; }
+.frame { position: relative; width: 100%; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 28px rgb(16 20 50 / .2); background: var(--stage); }
+.frame:fullscreen { background: #0F1226; border-radius: 0; }
+.stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: var(--stage); overflow: hidden; color: var(--ink); }
+.slide { position: absolute; inset: 0; }
+.stage *, .stage *::before, .stage *::after { box-sizing: border-box; }
+
+/* chrome */
+.kicker { position: absolute; left: 64px; top: 30px; font: 700 13px var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: #6873B8; }
+.kicker.practice { color: var(--amber); }
+.kicker.solution { color: var(--green); }
+.ttl { position: absolute; left: 64px; top: 52px; right: 64px; font: 700 38px/1.15 var(--f-head); color: var(--teal-d); text-wrap: balance; }
+.cap { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--tint); padding: 0 22px;
+  font: 500 19.5px/1.35 var(--f-body); color: var(--ink); display: flex; align-items: center; transition: background var(--fade), color var(--fade); }
+.cap.bad { background: var(--red-t); color: var(--red); font-weight: 600; }
+.cap.good { background: var(--green-t); color: var(--green); font-weight: 600; }
+.cap.warn { background: var(--amber-t); color: var(--amber); font-weight: 600; }
+.cap.empty { opacity: 0; }
+.cap .txt { transition: opacity 250ms; }
+.foot { position: absolute; left: 64px; top: 688px; font: 12px var(--f-body); color: var(--muted); }
+.ctr { position: absolute; right: 64px; top: 688px; font: 600 12px var(--f-mono); color: var(--muted); }
+.timebar { position: absolute; left: 64px; right: 64px; top: 602px; height: 70px; border-radius: 10px; background: var(--amber-t); color: var(--amber);
+  font: 700 19px var(--f-body); display: flex; align-items: center; padding: 0 22px; gap: 12px; }
+
+/* generic actor */
+.a { position: absolute; transition: left var(--move) cubic-bezier(.45,.05,.25,1), top var(--move) cubic-bezier(.45,.05,.25,1), opacity var(--fade) ease, transform var(--move) cubic-bezier(.45,.05,.25,1), background var(--fade), border-color var(--fade), color var(--fade), width var(--move), height var(--move); }
+.hide { opacity: 0 !important; pointer-events: none; }
+.dimmed { opacity: .25; }
+
+/* text blocks */
+.intro { font: 500 20px/1.45 var(--f-body); color: var(--ink); }
+.card { border-radius: 12px; background: var(--tint2); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.card.tone-teal { background: var(--tint); }
+.card.tone-amber { background: var(--amber-t); }
+.card.tone-red { background: var(--red-t); }
+.card.tone-green { background: var(--green-t); }
+.card.tone-dark { background: var(--code-bg); color: var(--code-fg); }
+.card h4 { margin: 0; font: 700 20px/1.25 var(--f-body); color: var(--teal-d); }
+.card.tone-amber h4 { color: var(--amber); }
+.card.tone-red h4 { color: var(--red); }
+.card.tone-green h4 { color: var(--green); }
+.card p { margin: 0; font: 400 17px/1.45 var(--f-body); }
+.card .lab { font: 700 12.5px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.card.tone-red .lab { color: var(--red); } .card.tone-green .lab { color: var(--green); } .card.tone-amber .lab { color: var(--amber); }
+.num { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: #fff; font: 700 16px var(--f-body); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.num.amber { background: var(--amber); } .num.red { background: var(--red); } .num.green { background: var(--green); }
+.punch { border-radius: 10px; padding: 14px 20px; font: 700 19px/1.35 var(--f-body); background: var(--tint); color: var(--teal-d); }
+.punch.tone-red { background: var(--red-t); color: var(--red); }
+.punch.tone-green { background: var(--green-t); color: var(--green); }
+.punch.tone-amber { background: var(--amber-t); color: var(--amber); }
+
+/* code */
+.code { background: var(--code-bg); color: var(--code-fg); border-radius: 12px; padding: 14px 0; font: 500 17px/29px var(--f-mono); overflow: hidden; }
+.code .ttlbar { font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--code-dim); padding: 0 18px 6px; }
+.code .ln { display: block; white-space: pre; padding: 0 14px 0 40px; position: relative; transition: background 300ms, opacity 300ms, color 300ms; }
+.code .ln.hl { background: var(--code-hl); }
+.code .ln.hl::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--code-kw); }
+.code .ln.dim { opacity: .3; }
+.code .ln.bad { background: rgb(242 140 120 / .22); }
+.code .ln.good { background: rgb(120 220 170 / .2); }
+.code .c { color: var(--code-dim); }
+.code .k { color: var(--code-kw); }
+.code .s { color: #9BE8C9; }
+.code .e { color: #F4A99B; }
+.code.light { background: var(--tint2); color: var(--ink); border: 1px solid var(--line); }
+.code.light .ln.hl { background: #D3D8F2; }
+.code.light .c { color: var(--muted); } .code.light .k { color: var(--amber); } .code.light .s { color: var(--green); }
+.code.err { background: #2A1714; } .code.err .ln { color: #F7C9C0; }
+.ptr { position: absolute; width: 0; height: 0; border-left: 14px solid var(--code-kw); border-top: 9px solid transparent; border-bottom: 9px solid transparent; transition: top 450ms cubic-bezier(.45,.05,.25,1), opacity 300ms; }
+
+/* memory boxes */
+.mem { width: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mem .nm { font: 700 15px var(--f-mono); color: var(--teal-d); }
+.mem .bx { width: 128px; height: 66px; border-radius: 10px; border: 2px solid var(--teal); background: #fff; display: flex; align-items: center; justify-content: center;
+  font: 700 22px var(--f-mono); color: var(--ink); position: relative; transition: background 300ms, border-color 300ms; overflow: hidden; }
+.mem .bx.empty { color: #B8C7C9; }
+.mem .bx.pop { animation: pop 500ms ease-out; }
+.mem .bx.gone { border-style: dashed; background: var(--tint2); }
+@keyframes pop { 0% { transform: scale(1); background: #FFE7B8 } 40% { transform: scale(1.12); background: #FFE7B8 } 100% { transform: scale(1); background: #fff } }
+.mem .ty { font: 600 12px var(--f-mono); color: var(--amber); background: var(--amber-t); border-radius: 999px; padding: 1px 8px; }
+.frameBox { border: 2px dashed var(--teal); border-radius: 14px; background: rgb(230 233 247 / .55); }
+.frameBox .fl { position: absolute; left: 12px; top: -12px; background: #fff; padding: 0 8px; font: 700 13px var(--f-mono); color: var(--teal); }
+.chip { position: absolute; z-index: 30; padding: 5px 12px; border-radius: 8px; background: var(--code-kw); color: #1B1B1B; font: 700 18px var(--f-mono); white-space: nowrap; box-shadow: 0 4px 12px rgb(0 0 0 / .25);
+  transition: left 650ms cubic-bezier(.45,.05,.25,1), top 650ms cubic-bezier(.45,.05,.25,1), opacity 200ms; }
+
+/* console */
+.con { background: #0F1226; color: #DCE7E9; border-radius: 12px; padding: 12px 16px; font: 500 16.5px/1.5 var(--f-mono); overflow: hidden; display: flex; flex-direction: column; }
+.con .ct { font: 600 11.5px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: #8088B0; margin-bottom: 4px; }
+.con .ol { white-space: pre; animation: slideIn 350ms ease-out; }
+.con .ol.err { color: #F4A99B; }
+.con .ol.ok { color: #9BE8C9; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.con.shake { animation: shake 450ms; }
+@keyframes shake { 20%,60% { transform: translateX(-6px) } 40%,80% { transform: translateX(6px) } }
+
+/* check strip */
+.chk { border-radius: 10px; background: var(--tint2); border: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 16px; font: 600 18px var(--f-mono); color: var(--ink); }
+.chk .lab { font: 700 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pill { border-radius: 999px; padding: 3px 12px; font: 700 15px var(--f-body); }
+.pill.t { background: var(--green-t); color: var(--green); }
+.pill.f { background: var(--red-t); color: var(--red); }
+.pill.n { background: var(--tint); color: var(--teal-d); }
+.pill.a { background: var(--amber-t); color: var(--amber); }
+
+/* list items */
+.li { width: 66px; height: 50px; border-radius: 8px; background: var(--amber-t); border: 2px solid var(--amber); color: var(--amber); font: 700 18px var(--f-mono); display: flex; align-items: center; justify-content: center; transition: background 300ms, opacity 300ms, transform 300ms; }
+.li.cur { background: var(--amber); color: #fff; transform: translateY(-4px); }
+.li.gray { opacity: .3; }
+.lix { width: 66px; text-align: center; font: 500 13px var(--f-mono); color: var(--muted); }
+.lname { font: 700 15px var(--f-mono); color: var(--teal-d); }
+.lptr { width: 0; height: 0; border-bottom: 12px solid var(--amber); border-left: 9px solid transparent; border-right: 9px solid transparent; transition: left 500ms cubic-bezier(.45,.05,.25,1), opacity 300ms; }
+
+/* tables */
+.tb { border-collapse: separate; border-spacing: 0; width: 100%; font: 500 16px/1.3 var(--f-body); background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.tb th { background: var(--teal); color: #fff; text-align: left; padding: 9px 12px; font-weight: 600; font-size: 15px; }
+.tb td { padding: 8px 12px; border-top: 1px solid var(--line); transition: background 300ms, opacity 300ms; vertical-align: top; }
+.tb td.mono { font-family: var(--f-mono); font-size: 15px; }
+.tb.compact td { padding: 5px 12px; font-size: 15px; }
+.tb.compact th { padding: 7px 12px; }
+.tb tr.off td { opacity: 0; }
+.tb tr.hl td { background: #FFF1D6; }
+.tb td.cellOff { color: transparent; }
+.tb td.cellOff * { visibility: hidden; }
+.tb td.pass { color: var(--green); font-weight: 700; }
+.tb td.fail { color: var(--red); font-weight: 700; }
+.tb tr.failrow td { background: var(--red-t); }
+.tb tr.passrow td { background: var(--green-t); }
+
+/* chain (if / elif) */
+.gate { border-radius: 12px; border: 2px solid var(--teal); background: #fff; display: flex; align-items: center; padding: 0 18px; font: 600 19px var(--f-mono); color: var(--ink); transition: opacity 300ms, border-color 300ms, background 300ms; }
+.gate.never { opacity: .35; border-style: dashed; }
+.gate.on { background: #FFF1D6; border-color: var(--amber); }
+.res { border-radius: 12px; border: 2px dashed var(--line); background: var(--tint2); display: flex; align-items: center; padding: 0 16px; font: 600 18px var(--f-mono); color: var(--muted); transition: all 300ms; }
+.res.win { border-style: solid; border-color: var(--green); background: var(--green-t); color: var(--green); }
+.res.lose { border-style: solid; border-color: var(--red); background: var(--red-t); color: var(--red); }
+.ball { width: 64px; height: 64px; border-radius: 50%; background: var(--amber); color: #fff; font: 700 18px var(--f-mono); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgb(181 101 29 / .35); z-index: 20; }
+.verdict { font: 700 15px var(--f-body); border-radius: 999px; padding: 4px 12px; }
+.verdict.t { background: var(--green-t); color: var(--green); }
+.verdict.f { background: var(--red-t); color: var(--red); }
+.verdict.n { background: var(--tint2); color: var(--muted); font-weight: 600; font-style: italic; }
+.runlab { font: 700 15px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+/* pipeline */
+.node { border-radius: 12px; background: var(--tint2); border: 2px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; transition: all 400ms; }
+.node h4 { margin: 0; font: 700 19px var(--f-body); color: var(--teal-d); display: flex; align-items: center; gap: 10px; }
+.node p { margin: 0; font: 400 15.5px/1.4 var(--f-body); color: var(--ink); }
+.node.lit { background: var(--tint); border-color: var(--teal); box-shadow: 0 6px 16px rgb(47 60 126 / .18); }
+.node.wait { opacity: .3; }
+.link { height: 4px; background: var(--line); border-radius: 2px; transition: background 400ms; }
+.link.lit { background: var(--teal); }
+.tok { width: 22px; height: 22px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 6px rgb(181 101 29 / .2); z-index: 10; }
+
+/* gates */
+.sw { width: 120px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font: 700 17px var(--f-mono); border: 2px solid; transition: all 350ms; }
+.sw.on { background: var(--green-t); border-color: var(--green); color: var(--green); }
+.sw.off { background: var(--tint2); border-color: #C2CDCF; color: var(--muted); }
+.bulb { width: 92px; height: 92px; border-radius: 50%; border: 3px solid #C2CDCF; background: #F1F4F4; display: flex; align-items: center; justify-content: center; font: 700 17px var(--f-body); color: var(--muted); transition: all 350ms; }
+.bulb.lit { background: #FFD45C; border-color: #E2A800; color: #5A4300; box-shadow: 0 0 30px 8px rgb(255 205 70 / .6); }
+.wire { background: #C2CDCF; transition: background 350ms; }
+.wire.live { background: var(--green); }
+.gtitle { font: 700 22px var(--f-mono); color: var(--teal-d); }
+
+/* number line */
+.nl { height: 6px; background: var(--ink); border-radius: 3px; }
+.zone { height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font: 700 15px var(--f-body); }
+.zone.green { background: var(--green-t); color: var(--green); } .zone.red { background: var(--red-t); color: var(--red); } .zone.amber { background: var(--amber-t); color: var(--amber); } .zone.teal { background: var(--tint); color: var(--teal-d); }
+.tick { width: 2px; height: 16px; background: var(--ink); }
+.tickl { width: 60px; text-align: center; font: 600 14px var(--f-mono); color: var(--muted); }
+.mark { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 20px solid var(--amber); }
+.markv { min-width: 90px; text-align: center; font: 700 18px var(--f-mono); color: var(--amber); }
+.rulerow { font: 600 17px var(--f-mono); color: var(--ink); }
+
+/* misc */
+.bigval { font: 700 44px var(--f-mono); color: var(--ink); }
+.ar { height: 4px; background: var(--teal); border-radius: 2px; }
+.ar::after { content: ""; position: absolute; right: -6px; top: -8px; border-left: 16px solid var(--teal); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+.ar.amber { background: var(--amber); } .ar.amber::after { border-left-color: var(--amber); }
+.bar { height: 46px; border-radius: 8px; background: var(--teal); transition: width 1400ms cubic-bezier(.3,.7,.2,1); }
+.bar.amber { background: var(--amber); } .bar.red { background: var(--red); } .bar.green { background: var(--green); }
+.stamp { font: 800 22px var(--f-body); letter-spacing: .08em; border: 3px solid; border-radius: 8px; padding: 4px 12px; transform: rotate(-6deg); }
+.stamp.red { color: var(--red); border-color: var(--red); } .stamp.green { color: var(--green); border-color: var(--green); }
+.badgeP { position: absolute; right: 64px; top: 34px; border-radius: 999px; padding: 6px 14px; font: 700 13px var(--f-body); letter-spacing: .12em; }
+.badgeP.practice { background: var(--amber); color: #fff; }
+.badgeP.solution { background: var(--green); color: #fff; }
+
+/* cover / section / summary */
+.cover { position: absolute; inset: 0; background: #1B2350; color: #fff; }
+.cover .ck { position: absolute; left: 90px; top: 150px; font: 700 15px var(--f-body); letter-spacing: .16em; color: #AEB6EC; text-transform: uppercase; }
+.cover .ct { position: absolute; left: 90px; top: 190px; right: 90px; font: 700 64px/1.08 var(--f-head); }
+.cover .cs { position: absolute; left: 90px; top: 420px; right: 90px; font: 500 22px var(--f-body); color: #D3D8F2; }
+.cover .cb { position: absolute; left: 90px; top: 490px; background: #6873B8; padding: 10px 18px; border-radius: 8px; font: 700 16px var(--f-body); }
+.cover .deco { position: absolute; right: 70px; top: 120px; font: 500 15px/1.7 var(--f-mono); color: rgb(174 182 236 / .35); white-space: pre; text-align: left; }
+.section { position: absolute; inset: 0; background: var(--teal); color: #fff; }
+.section .ck { position: absolute; left: 90px; top: 220px; font: 700 15px var(--f-body); letter-spacing: .16em; color: #C9CEF0; text-transform: uppercase; }
+.section .ct { position: absolute; left: 90px; top: 256px; right: 90px; font: 700 56px/1.1 var(--f-head); }
+.section .cs { position: absolute; left: 90px; top: 450px; right: 90px; font: 500 21px var(--f-body); color: #E1E4F7; }
+.summary { position: absolute; inset: 0; background: #1B2350; color: #fff; }
+.summary .ck { position: absolute; left: 90px; top: 64px; font: 700 15px var(--f-body); letter-spacing: .16em; color: #AEB6EC; text-transform: uppercase; }
+.summary .ct { position: absolute; left: 90px; top: 96px; font: 700 44px var(--f-head); }
+.summary ul { position: absolute; left: 90px; right: 90px; top: 190px; margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.summary li { font: 500 21px/1.35 var(--f-body); color: #E6E9F7; padding-left: 40px; position: relative; opacity: 0; transform: translateX(-12px); animation: inS 500ms ease-out forwards; }
+.summary li::before { content: "✓"; position: absolute; left: 0; color: #AEB6EC; font-weight: 800; }
+@keyframes inS { to { opacity: 1; transform: none } }
+.summary .nx { position: absolute; left: 90px; right: 90px; top: 600px; font: 700 20px var(--f-body); color: #fff; }
+
+/* controls */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.controls button, .controls select { font: 600 14.5px var(--f-body); border-radius: 10px; padding: 9px 16px; border: 1px solid var(--ui-line); background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; }
+.controls select { max-width: 340px; }
+.controls button.primary { background: #2F3C7E; color: #fff; border-color: #2F3C7E; }
+.controls button:disabled { opacity: .4; cursor: not-allowed; }
+.controls button:focus-visible, .controls select:focus-visible { outline: 3px solid #6873B8; outline-offset: 2px; }
+.pos { font: 600 13px var(--f-mono); color: var(--ui-fg); opacity: .75; }
+.hint { font: 13px var(--f-body); color: var(--ui-fg); opacity: .7; }
+.notes { background: var(--notes-bg); color: var(--ui-fg); border: 1px solid var(--ui-line); border-radius: 10px; padding: 14px 18px; font: 15px/1.55 var(--f-body); white-space: pre-wrap; }
+.notes b { display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+
+/* ---- OOP stage scene actors ---- */
+.box { border-radius: 12px; border: 2px solid var(--teal); background: #fff; padding: 12px 16px; font: 600 17px/1.35 var(--f-body); color: var(--ink); }
+.box.soft { background: var(--tint2); border-color: var(--line); }
+.box.navy { background: var(--tint); }
+.box.amber { background: var(--amber-t); border-color: var(--amber); color: var(--amber); }
+.box.red { background: var(--red-t); border-color: var(--red); color: var(--red); }
+.box.green { background: var(--green-t); border-color: var(--green); color: var(--green); }
+.box.dark { background: var(--code-bg); border-color: var(--code-bg); color: var(--code-fg); }
+.box.dash { border-style: dashed; }
+.box.glow { box-shadow: 0 0 0 5px rgb(240 182 106 / .55); }
+.box.faded { opacity: .35; }
+.box h5 { margin: 0 0 6px; font: 700 13px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.box.amber h5 { color: var(--amber); } .box.red h5 { color: var(--red); } .box.green h5 { color: var(--green); }
+.box .m { font-family: var(--f-mono); font-weight: 700; }
+.ctr2 { display: flex; align-items: center; justify-content: center; text-align: center; }
+.obj { border-radius: 12px; border: 2px solid var(--teal); background: #fff; overflow: hidden; font: 600 16px var(--f-mono); }
+.obj .oh { background: var(--teal); color: #fff; padding: 7px 12px; font: 700 15px var(--f-mono); }
+.obj .of { display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--line); }
+.obj .of b { color: var(--amber); }
+.obj.cls { border-color: var(--amber); } .obj.cls .oh { background: var(--amber); }
+.obj.red { border-color: var(--red); } .obj.red .oh { background: var(--red); }
+.obj.green { border-color: var(--green); } .obj.green .oh { background: var(--green); }
+.lbl { font: 700 14px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.big { font: 700 26px var(--f-mono); color: var(--ink); }
+.say { font: 600 18px/1.4 var(--f-body); color: var(--ink); }
+.arw { height: 4px; background: var(--teal); border-radius: 2px; transform-origin: 0 50%; }
+.arw::after { content: ""; position: absolute; right: -8px; top: -8px; border-left: 16px solid var(--teal); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+.arw.amber { background: var(--amber); } .arw.amber::after { border-left-color: var(--amber); }
+.arw.red { background: var(--red); } .arw.red::after { border-left-color: var(--red); }
+.arw.green { background: var(--green); } .arw.green::after { border-left-color: var(--green); }
+.arw.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 10px, transparent 10px 18px); } .arw.dash::after { border-left-color: var(--muted); }
+.stampx { font: 800 24px var(--f-body); letter-spacing: .08em; border: 4px solid var(--red); color: var(--red); border-radius: 8px; padding: 4px 14px; transform: rotate(-8deg); background: rgb(255 255 255 / .85); white-space: nowrap; }
+.stampx.green { border-color: var(--green); color: var(--green); }
+.frow { margin-top: 12px; padding: 11px 14px; border-radius: 10px; background: var(--green-t); color: var(--green); font: 600 17px/1.3 var(--f-body); }
+.frow.blank { background: var(--amber-t); color: var(--amber); border: 2px dashed var(--amber); }
+.frow.miss { background: var(--red-t); color: var(--red); border: 2px dashed var(--red); }
+.frow .m { font-family: var(--f-mono); font-weight: 700; margin-right: 8px; }
+.tagp { border-radius: 999px; padding: 3px 12px; font: 700 13px var(--f-body); letter-spacing: .08em; white-space: nowrap; }
+.tagp.amber { background: var(--amber); color: #fff; } .tagp.green { background: var(--green); color: #fff; } .tagp.red { background: var(--red); color: #fff; } .tagp.navy { background: var(--teal); color: #fff; }
+.screen { background: #0F1226; color: #DCE7E9; border-radius: 12px; padding: 10px 16px; font: 500 16px/1.5 var(--f-mono); white-space: pre; overflow: hidden; }
+.screen .t { display: block; font: 600 11.5px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: #8088B0; margin-bottom: 2px; }
+.screen .e { color: #F4A99B; } .screen .g { color: #9BE8C9; }
+.plate { border-radius: 10px; border: 2px solid var(--teal); background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font: 700 17px var(--f-mono); color: var(--teal-d); }
+.plate small { font: 500 14px var(--f-body); color: var(--muted); }
+.plate.gone { opacity: 0; transform: translateX(60px); }
+.plate.catch { border-color: var(--green); background: var(--green-t); color: var(--green); }
+.exc { border-radius: 999px; background: var(--red); color: #fff; font: 700 16px var(--f-mono); padding: 8px 16px; box-shadow: 0 6px 16px rgb(178 58 44 / .35); white-space: nowrap; z-index: 20; }
+.exc.caught { background: var(--green); box-shadow: 0 6px 16px rgb(27 114 80 / .35); }
+.note { border-radius: 8px; background: var(--note); border: 1px solid var(--note-edge); padding: 6px 10px; font: 700 15px var(--f-mono); color: #6B4E00; transform: rotate(-2deg); }
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+  <div class="controls">
+    <div class="btns">
+      <button id="prev" aria-label="Back">← Back</button>
+      <button id="next" class="primary" aria-label="Next">Next →</button>
+      <button id="again">Replay slide</button>
+      <button id="full">Full screen</button>
+      <button id="nbtn">Notes</button>
+      <label for="jump" class="hint">Go to</label>
+      <select id="jump"></select>
+    </div>
+    <span class="pos" id="pos"></span>
+  </div>
+  <span class="hint">→ or Space or a presentation clicker: next step. ←: back. N: speaker notes. F: full screen.</span>
+  <div class="notes" id="notes" hidden></div>
+</div>
+<script>
+// OOP in Python · Weeks 10–11 — animated deck data
+const OB = (head, rows) => `<div class="oh">${head}</div>` + rows.map((r) => `<div class="of"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+const SCR = (title, lines) => `<span class="t">${title}</span>` + lines.map((l) => typeof l === "string" ? l : `<span class="${l[1]}">${l[0]}</span>`).join("\n");
+const ERRBOX = (head, msg) => `<h5>${head}</h5><div class="m" style="font-size:15px;line-height:1.45;font-weight:600">${msg}</div>`;
+
+window.DECK = {
+title: `OOP in Python · Weeks 10–11`,
+foot: `OOP in Python · Weeks 10–11`,
+slides: [
+
+// ================= OPENING =================
+{ type: `cover`, group: `Opening`, k: `Object Oriented Programming`, t: `Promises, Operators<br>and Safety Nets`,
+  sub: `Weeks 10 – 11  ·  Abstract classes, special methods, class-level members, exceptions`, badge: `BS Computer Science  ·  OOP in Python`,
+  deco: `class Payment(ABC):\n    @abstractmethod\n    def pay(self): ...\n\ndef __add__(self, other):\n    return Money(...)\n\n@classmethod\ndef from_csv(cls, line):\n\nraise InsufficientFunds(...)`,
+  notes: `Two weeks, four lectures, four big ideas. This is a compressed plan: each lecture is one idea, shown with one running example, and closed with one practice problem.\n\nWeek 10: abstract classes and interfaces (Lecture 1), special methods and operator overloading (Lecture 2).\nWeek 11: class attributes, @classmethod and @staticmethod (Lecture 1), exceptions and custom exception classes (Lecture 2).\n\nWeek 12 then shows the same designs in C++.` },
+
+{ group: `Opening`, k: `Teacher's reference`, t: `How this animated deck works`, scene: `cards`,
+  d: { cols: 2, items: [
+    { n: 1, h: `Concept slides move`, d: `Each click moves the picture one step: objects appear, values fly into boxes, an exception falls down the call stack.` },
+    { n: 2, h: `PRACTICE slides (orange)`, tone: `amber`, numTone: `amber`, d: `Problems 17–20, continuing from Problem 16 in Week 9. Give them the time shown. Let them get it wrong first.` },
+    { n: 3, h: `SOLUTION slides (green)`, tone: `green`, numTone: `green`, d: `Animated walk-throughs. Show only after they attempt it. Most also show the common wrong answer.` },
+    { n: 4, h: `Every output is real`, d: `All outputs and error messages were produced by running the code in Python 3.13. Memory addresses (0x7f…) change on every run.` } ] },
+  caps: [`Keys: → next step, ← back, N speaker notes, F full screen.`],
+  notes: `Every slide has speaker notes. Press N to show them under the slide.\n\nThe four lectures are independent enough that if you lose a class, Lecture 3 (class attributes) is the one to shorten: slides on @staticmethod and the comparison table can be set as reading.\n\nProblem numbers continue from Week 9 (Problem 16, the notification senders), so students' notebooks stay in one sequence.` },
+
+{ group: `Opening`, k: `Where we are`, t: `Two weeks, four ideas`, scene: `cards`,
+  d: { cols: 4, h: 270, each: true, items: [
+    { lab: `Week 10 · L1`, h: `Promise`, d: `A parent class that forces every child to write certain methods: abstract classes and interfaces` },
+    { lab: `Week 10 · L2`, h: `Speak Python`, d: `Teach your objects to work with print, ==, +, < and len(): special methods` },
+    { lab: `Week 11 · L1`, h: `Share`, d: `Data and methods that belong to the whole class, not one object: class attributes, @classmethod, @staticmethod` },
+    { lab: `Week 11 · L2`, h: `Fail loudly`, d: `When something goes wrong, stop clearly and let the right place handle it: exceptions` } ],
+    punch: `Week 9 gave us "one call, many behaviours". These two weeks make that safe and pleasant to use.` },
+  caps: [`Lecture 1: a parent that makes promises.`, `Lecture 2: objects that understand Python's own symbols.`, `Lecture 3: things that belong to the class itself.`, `Lecture 4: what to do when things go wrong.`, `By Week 11 you will have used every core OOP tool Python offers.`],
+  notes: `Click through the four cards one at a time and give one sentence for each. Do not explain them yet.\n\nConnection to Week 9: in Lecture 2 of Week 9 we briefly met Shape(ABC) and saw Python refuse to build a Blob that forgot area(). Lecture 1 today turns that one example into a full design tool.` },
+
+// ================= WEEK 10 · LECTURE 1 =================
+{ type: `section`, group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `A parent that<br>makes promises`, sub: `Abstract classes and interfaces`,
+  notes: `Aim: by the end, students can (1) write an abstract class with one abstract method and one ordinary method, (2) predict the TypeError Python gives when a child forgets a method, and (3) explain why a loud error at creation time is better than a silent bug.\n\nTime plan: 10 min analogy, 20 min Payment example, 10 min interfaces, 20 min Problem 17.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `A form with blanks`, scene: `stage`,
+  d: { actors: [
+      { id: `parent`, cls: `box navy`, x: 64, y: 150, w: 500, h: 290, html: `<h5>class Payment(ABC) · the template</h5><div class="say">Every payment in our shop works like this:</div><div class="frow"><span class="m">receipt()</span>printed already · same for everyone</div><div class="frow blank"><span class="m">pay()</span>__________ left blank</div>` },
+      { id: `stamp`, cls: `stampx`, x: 230, y: 380, text: `CAN'T BE USED`, hidden: true },
+      { id: `a1`, arrow: true, cls: `dash`, x1: 568, y1: 260, x2: 676, y2: 220, hidden: true },
+      { id: `a2`, arrow: true, cls: `dash`, x1: 568, y1: 340, x2: 676, y2: 450, hidden: true },
+      { id: `jc`, cls: `box green`, x: 64, y: 150, w: 500, h: 190, hidden: true, html: `<h5>class JazzCash(Payment)</h5><div class="frow"><span class="m">receipt()</span>inherited, untouched</div><div class="frow"><span class="m">pay()</span>send money from the mobile wallet</div>` },
+      { id: `cd`, cls: `box green`, x: 64, y: 150, w: 500, h: 190, hidden: true, html: `<h5>class Card(Payment)</h5><div class="frow"><span class="m">receipt()</span>inherited, untouched</div><div class="frow"><span class="m">pay()</span>charge the debit card</div>` },
+      { id: `punch`, cls: `punch`, x: 64, y: 468, w: 580, h: 110, hidden: true, html: `Abstract class = a form with blanks.<br>Concrete class = the same form, filled in.<br>Only a filled form can be used.` } ],
+    steps: [
+      { cap: `Think of the university admission form. The printed parts are the same for everyone. The blanks are different for every student.` },
+      { set: { stamp: { show: true } }, cap: `Nobody can submit a form that still has blanks. Python treats a class with a blank method the same way: you cannot create an object from it.`, ck: `bad` },
+      { set: { jc: { show: true, x: 680, y: 132 }, a1: { show: true } }, cap: `JazzCash fills in the blank: its pay() sends money from a wallet. receipt() comes for free from the parent.` },
+      { set: { cd: { show: true, x: 680, y: 380 }, a2: { show: true } }, cap: `Card fills in the same blank differently: it charges a card. Same form, different answer in the blank.` },
+      { set: { punch: { show: true } }, cap: `The parent decides WHAT must happen. Each child decides HOW its blank is done.`, ck: `good` } ] },
+  notes: `Hold up a real admission or fee form if you have one. Point to a printed line, then to a blank. That is the whole idea.\n\nVocabulary to write on the board:\n• abstract class – a class with at least one blank (abstract) method. You cannot make objects from it.\n• concrete class – a child that has filled in every blank. You can make objects from it.\n\nAsk: "Why would a bank not let you submit a cheque with the amount left blank?" Because someone would have to guess. Python refuses to guess too.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Writing the form in Python`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`from abc import ABC, abstractmethod`, ``, `class Payment(ABC):`, `    def __init__(self, amount):`, `        self.amount = amount`, ``, `    @abstractmethod`, `    def pay(self):`, `        ...`, ``, `    def receipt(self):`, `        self.pay()`, `        print("Receipt: Rs", self.amount)`], x: 64, y: 132, w: 620 },
+      { id: `blank`, cls: `tagp amber`, x: 540, y: 349, text: `BLANK`, hidden: true },
+      { id: `printed`, cls: `tagp green`, x: 540, y: 436, text: `PRINTED`, hidden: true },
+      { id: `ex`, cls: `box soft`, x: 714, y: 132, w: 502, h: 300, html: `` },
+      { id: `punch`, cls: `punch tone-green`, x: 714, y: 452, w: 502, h: 128, hidden: true, html: `receipt() is written ONCE, in the parent. Every payment type, now and in future, gets it for free.` } ],
+    steps: [
+      { hl: { code: [0] }, set: { ex: { html: `<h5>Line 1</h5><div class="say">ABC means <b>Abstract Base Class</b>. It comes with Python in the module <span class="m">abc</span>. We import it, the way you buy blank-form paper before printing forms.</div>` } }, cap: `Two names come from the abc module: ABC (the kind of class) and abstractmethod (the way to mark a blank).` },
+      { hl: { code: [2] }, set: { ex: { html: `<h5>class Payment(ABC)</h5><div class="say">Payment inherits from ABC. That tells Python: "this class is a template. It may contain blanks."</div>` } }, cap: `Payment(ABC) — the same inheritance you learned in Week 7. The parent here is Python's ABC.` },
+      { hl: { code: [6, 7, 8] }, set: { blank: { show: true }, ex: { html: `<h5>@abstractmethod</h5><div class="say">This marks <span class="m">pay()</span> as a blank. The <span class="m">...</span> body means "nothing here on purpose". Every child <b>must</b> write its own pay().</div>` } }, cap: `@abstractmethod is the blank. Read it as: "every child must fill this in".`, ck: `warn` },
+      { hl: { code: [10, 11, 12] }, set: { printed: { show: true }, ex: { html: `<h5>An ordinary method</h5><div class="say"><span class="m">receipt()</span> is fully written. It calls <span class="m">self.pay()</span> — and self will be a JazzCash or a Card, so <b>their</b> pay() runs.</div>` } }, cap: `An abstract class can still have normal, finished methods. Here receipt() uses the blank before it is even filled.` },
+      { hl: { code: [11] }, set: { punch: { show: true } }, cap: `This pattern has a name: the template method. The parent fixes the steps; children supply one step.`, ck: `good` } ] },
+  notes: `Go line by line. Weak students panic at the @ sign: tell them it is just a label stuck on the method, like a "REQUIRED" sticker.\n\nThe three dots ... are a real Python value (Ellipsis). Writing pass would also work. We use ... because it reads like "fill this in".\n\nKey point for step 4: receipt() calls self.pay() even though Payment's own pay() is blank. That is fine, because receipt() will only ever run on a child object that has filled the blank. This is polymorphism from Week 9, used on purpose.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Filling in the blanks`, scene: `trace`,
+  d: { codeW: 640, code: [`class JazzCash(Payment):`, `    def pay(self):`, `        print("JazzCash: sent Rs", self.amount)`, ``, `class Card(Payment):`, `    def pay(self):`, `        print("Card: charged Rs", self.amount)`, ``, `for p in [JazzCash(500), Card(1200)]:`, `    p.receipt()`], vars: [`p`, `p.amount`],
+    steps: [
+      { l: 0, cap: `JazzCash and Card each write only ONE method: pay(). They do not write __init__ or receipt(); both are inherited.` },
+      { l: 8, v: { p: `JazzCash`, "p.amount": 500 }, cap: `The list holds a JazzCash for Rs 500 and a Card for Rs 1200. p takes the first one.` },
+      { l: 9, cap: `p.receipt(). JazzCash has no receipt() of its own, so Python uses the parent's.` },
+      { l: 2, out: `JazzCash: sent Rs 500`, cap: `receipt() first calls self.pay(). self is a JazzCash, so JazzCash's pay() runs.` },
+      { l: 9, out: `Receipt: Rs 500`, cap: `Back in the parent's receipt(): it prints the receipt line. Same line for every payment type.` },
+      { l: 8, v: { p: `Card`, "p.amount": 1200 }, cap: `Next item: a Card for Rs 1200.` },
+      { l: 6, out: `Card: charged Rs 1200`, cap: `Same receipt() method, but self is now a Card, so Card's pay() runs.` },
+      { l: 9, out: `Receipt: Rs 1200`, cap: `Next month the shop adds EasyPaisa. One new class with one pay() method. receipt() and the loop do not change.`, ck: `good` } ] },
+  notes: `Real output (Python 3.13):\nJazzCash: sent Rs 500\nReceipt: Rs 500\nCard: charged Rs 1200\nReceipt: Rs 1200\n\nAsk before step 3: "JazzCash has no receipt(). Where does Python look?" (Answer: in the parent, exactly like Week 7.)\n\nAsk before step 4: "Which pay() runs — Payment's blank one or JazzCash's?" Many will say Payment's, because receipt() is written in Payment. Correct them: self is the actual object, a JazzCash.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `What Python refuses to build`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`class Cash(Payment):`, `    pass        # forgot to write pay()`, ``, `Payment(100)`, `Cash(100)`, `JazzCash(100)`], x: 64, y: 132, w: 480 },
+      { id: `r1`, cls: `box red`, x: 570, y: 132, w: 646, h: 116, hidden: true, html: ERRBOX(`Payment(100)`, `TypeError: Can't instantiate abstract class Payment without an implementation for abstract method 'pay'`) },
+      { id: `r2`, cls: `box red`, x: 570, y: 262, w: 646, h: 116, hidden: true, html: ERRBOX(`Cash(100)`, `TypeError: Can't instantiate abstract class Cash without an implementation for abstract method 'pay'`) },
+      { id: `r3`, cls: `box green`, x: 570, y: 392, w: 646, h: 70, hidden: true, html: `<h5>JazzCash(100)</h5><div class="say">Object created. Every blank is filled.</div>` },
+      { id: `why`, cls: `punch tone-green`, x: 64, y: 360, w: 480, h: 220, hidden: true, html: `The mistake is caught the moment someone tries to create the object — on the developer's laptop, during testing.<br><br>Not months later, when a customer presses "Pay".` } ],
+    steps: [
+      { hl: { code: [0, 1] }, cap: `A new developer adds Cash but forgets to write pay(). What happens when we try to create objects?` },
+      { hl: { code: [3] }, set: { r1: { show: true } }, cap: `Payment itself still has a blank, so Python refuses to create it. "Instantiate" just means "create an object of".`, ck: `bad` },
+      { hl: { code: [4] }, set: { r2: { show: true } }, cap: `Cash inherited the blank and never filled it, so Cash is still abstract. Same refusal, with its own name in the message.`, ck: `bad` },
+      { hl: { code: [5] }, set: { r3: { show: true } }, cap: `JazzCash filled every blank, so it is a normal (concrete) class.`, ck: `good` },
+      { set: { why: { show: true } }, cap: `This is the whole reason abstract classes exist: turn a forgotten method into an immediate, clear error.`, ck: `good` } ] },
+  notes: `These messages are copied exactly from Python 3.13. Older Python versions word them a little differently ("Can't instantiate abstract class Cash with abstract method pay"). The meaning is the same.\n\nTeach students to read the message from the end: "abstract method 'pay'" tells them which blank they forgot.\n\nCommon question: "Can an abstract class have __init__?" Yes. Payment has one, and JazzCash uses it through inheritance. Abstract only means "has a blank"; it does not mean "has nothing".` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Why not just leave pay() empty?`, scene: `compare`,
+  d: { left: { tone: `red`, lab: `Without ABC`, h: `A silent bug`, code: [`class Payment:`, `    def pay(self):`, `        pass`, `    def receipt(self):`, `        self.pay()`, `        print("Receipt: Rs", self.amount)`, `class Cash(Payment):`, `    pass      # forgot pay()`, `Cash(100).receipt()`], after: `Prints <b>Receipt: Rs 100</b>. No error. No money was taken. The customer walks out with the goods.` },
+    right: { tone: `green`, lab: `With ABC`, h: `A loud error`, code: [`class Payment(ABC):`, `    @abstractmethod`, `    def pay(self):`, `        ...`, ``, `class Cash(Payment):`, `    pass      # forgot pay()`, ``, `Cash(100)`], after: `<b>TypeError</b> straight away. The developer sees it in the first test and writes pay().` },
+    punch: `A silent bug gives a receipt with no payment. A loud error stops you on day one. Always prefer loud.` },
+  caps: [`A normal method with "pass" is allowed to do nothing. Python happily runs it.`, `Marked abstract, the same mistake cannot even get started.`, `Best practice: if every child MUST do something, make it abstract. Do not rely on people remembering.`],
+  notes: `Left side output was checked in Python 3.13: "Receipt: Rs 100" with no error.\n\nLink to real life: a shop's software that issues a receipt without charging the card is losing money every day, and nobody notices because nothing crashes.\n\nThis is a recurring theme for the next two weeks: errors are your friends when they arrive early and loudly. Lecture 4 (exceptions) comes back to this.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Interfaces: a socket shape`, scene: `stage`,
+  d: { actors: [
+      { id: `s1`, cls: `box navy`, x: 64, y: 140, w: 400, h: 118, html: `<h5>interface</h5><div class="big" style="font-size:22px">Printable</div><div class="say">must have <span class="m">print_me()</span></div>` },
+      { id: `s2`, cls: `box navy`, x: 64, y: 290, w: 400, h: 118, html: `<h5>interface</h5><div class="big" style="font-size:22px">Exportable</div><div class="say">must have <span class="m">to_csv()</span></div>` },
+      { id: `rep`, cls: `box green`, x: 960, y: 150, w: 300, h: 130, hidden: true, html: `<h5>class Report</h5><div class="m">print_me() ✓</div><div class="m">to_csv() ✓</div>` },
+      { id: `ar1`, arrow: true, cls: `green`, x1: 640, y1: 190, x2: 466, y2: 195, hidden: true },
+      { id: `ar2`, arrow: true, cls: `green`, x1: 640, y1: 250, x2: 466, y2: 340, hidden: true },
+      { id: `half`, cls: `box red`, x: 960, y: 330, w: 300, h: 130, hidden: true, html: `<h5>class HalfReport</h5><div class="m">print_me() ✓</div><div class="m">to_csv() ✗ missing</div>` },
+      { id: `ar3`, arrow: true, cls: `red`, x1: 640, y1: 420, x2: 466, y2: 375, hidden: true },
+      { id: `stamp`, cls: `stampx`, x: 990, y: 360, text: `REFUSED`, hidden: true },
+      { id: `err`, cls: `box red`, x: 64, y: 470, w: 1152, h: 100, hidden: true, html: ERRBOX(`HalfReport()`, `TypeError: Can't instantiate abstract class HalfReport without an implementation for abstract method 'to_csv'`) } ],
+    steps: [
+      { cap: `An interface is an abstract class with ONLY blanks: no data, no finished code. It is a pure promise: "anything that plugs in here can do this".` },
+      { set: { rep: { show: true, x: 640, y: 150 }, ar1: { show: true }, ar2: { show: true } }, cap: `Report plugs into both: it can print itself AND export itself as CSV. One class may keep several promises.` },
+      { set: { half: { show: true, x: 640, y: 330 }, ar3: { show: true } }, cap: `HalfReport claims both promises but only keeps one.` },
+      { set: { stamp: { show: true, x: 860, y: 320 }, err: { show: true } }, cap: `Python refuses it, and the message names exactly the missing method: to_csv.`, ck: `bad` },
+      { cap: `Like a phone charger socket: it does not care whether the phone is a Samsung or an Infinix, only that the plug has the right shape.`, ck: `good` } ] },
+  notes: `Python has no separate "interface" keyword. An interface in Python is simply an ABC with only abstract methods. Java and C# have an interface keyword; C++ (Week 12) uses a class whose methods are all "pure virtual". The idea is the same in every language.\n\nNaming tip: interfaces are often named with an adjective ending in -able: Printable, Exportable, Payable, Sortable. That reminds students the interface describes a CAPABILITY, not a thing.\n\nBest practice: keep interfaces small. Two tiny interfaces are better than one big one, because a class can pick only the promises it can really keep.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Interfaces in code`, scene: `trace`,
+  d: { codeW: 640, small: true, conAt: `right`, code: [`class Printable(ABC):`, `    @abstractmethod`, `    def print_me(self): ...`, ``, `class Exportable(ABC):`, `    @abstractmethod`, `    def to_csv(self): ...`, ``, `class Report(Printable, Exportable):`, `    def __init__(self, title):`, `        self.title = title`, `    def print_me(self):`, `        print("Report:", self.title)`, `    def to_csv(self):`, `        return "title," + self.title`, ``, `r = Report("Fee defaulters")`],
+    steps: [
+      { l: [0, 1, 2, 4, 5, 6], cap: `Two interfaces, one blank each. Notice: no __init__, no data. Just the promise.` },
+      { l: 8, cap: `Report(Printable, Exportable): a class can have more than one parent. Here, two promises.` },
+      { l: [11, 12, 13, 14], good: [11, 12, 13, 14], cap: `Report keeps both promises: it writes print_me() and to_csv().`, ck: `good` },
+      { l: 16, cap: `Every blank is filled, so Python lets us create a Report.` },
+      { l: 12, out: `Report: Fee defaulters`, cap: `r.print_me()` },
+      { l: 14, out: `title,Fee defaulters`, cap: `print(r.to_csv())` },
+      { l: 8, out: `True True`, cap: `print(isinstance(r, Printable), isinstance(r, Exportable)): r counts as both. Code that needs "something printable" can now accept it.`, ck: `good` } ] },
+  notes: `Real output:\nReport: Fee defaulters\ntitle,Fee defaulters\nTrue True\n\nThe last three captions show the line that was run, because the calls are not on screen (to keep the code readable). Write them on the board:\nr.print_me()\nprint(r.to_csv())\nprint(isinstance(r, Printable), isinstance(r, Exportable))\n\nIf students ask about multiple inheritance in general: tell them it is safe for small interfaces like these, and risky for big classes with data. Composition (Week 5) is still the default.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Abstract class or interface?`, scene: `table`,
+  d: { cols: [``, `Abstract class`, `Interface`], widths: [260, 446, 446], each: true, rows: [
+      [`Has blanks (abstract methods)?`, `Yes, at least one`, `Yes — only blanks`],
+      [`Has finished methods?`, `Yes (receipt)`, `No`],
+      [`Has data / __init__?`, `Often (amount)`, `No`],
+      [`Question it answers`, `"What IS it?" — a kind of Payment`, `"What CAN it do?" — it is Printable`],
+      [`How many can one class use?`, `Usually one parent`, `Several (Report used two)`],
+      [`In Python`, `class Payment(ABC)`, `class Printable(ABC), only blanks`],
+      [`In C++ (Week 12)`, `class with at least one pure virtual function`, `class whose functions are all pure virtual`] ],
+    punch: `Rule of thumb: shared code + a blank → abstract class. Only a promise → interface.` },
+  caps: [`Both are ABCs in Python. The difference is what they contain.`, `An abstract class can do real work for its children. An interface cannot.`, `An interface carries no data at all.`, `This is the most useful row: IS vs CAN.`, `Keep interfaces small so a class can pick exactly the promises it keeps.`, `Python spells both the same way.`, `Next week's C++ uses the same two ideas with different keywords.`],
+  notes: `Give the IS / CAN question as the one thing to remember:\n• A JazzCash IS a Payment → abstract class.\n• A Report CAN be printed → interface.\n\nThe C++ row is a preview only. Do not teach the C++ syntax now.` },
+
+{ type: `practice`, group: `Week 10 · Lecture 1`, k: `Problem 17`, t: `The payroll`, scene: `practice`,
+  d: { codes: [{ w: 644, small: true, title: `Given`, lines: [`from abc import ABC, abstractmethod`, ``, `class Employee(ABC):`, `    def __init__(self, name):`, `        self.name = name`, ``, `    @abstractmethod`, `    def monthly_pay(self):`, `        ...`, ``, `    def payslip(self):`, `        return self.name + ": Rs " + str(self.monthly_pay())`, ``, `staff = [Permanent("Ayesha", 90000), Contract("Bilal", 120, 600)]`, `for e in staff:`, `    print(e.payslip())`] }],
+    tasks: { h: `Your task`, items: [`Write <b>Permanent(name, salary)</b>. Its monthly pay is the salary.`, `Write <b>Contract(name, hours, rate)</b>. Its monthly pay is hours × rate.`, `Write the output of the loop.`, `A classmate writes <b>class Intern(Employee): pass</b>. What happens on <b>Intern("Sara")</b>?`] },
+    hint: `Each child's __init__ should call super().__init__(name) first, then store its own data.`, hintY: 470, hintX: 726, hintW: 490, time: `15 minutes · pairs`, tasksH: 320 },
+  notes: `Give 15 minutes. Walk around and look for these mistakes:\n1. Forgetting super().__init__(name). Then payslip() crashes with: AttributeError: 'Permanent' object has no attribute 'name' (checked in Python 3.13).\n2. Writing payslip() again in each child. It is not needed; that is the point of the template.\n3. Naming the method monthlyPay or pay instead of monthly_pay. Then the blank is still not filled and Python refuses to create the object.\n\nPress → once to show the hint if most pairs are stuck after 7 minutes.` },
+
+{ type: `solution`, group: `Week 10 · Lecture 1`, k: `Problem 17 · Solution`, t: `The payroll, worked`, scene: `trace`,
+  d: { codeW: 620, small: true, vars: [`e`], conAt: `right`, code: [`class Permanent(Employee):`, `    def __init__(self, name, salary):`, `        super().__init__(name)`, `        self.salary = salary`, `    def monthly_pay(self):`, `        return self.salary`, ``, `class Contract(Employee):`, `    def __init__(self, name, hours, rate):`, `        super().__init__(name)`, `        self.hours = hours`, `        self.rate = rate`, `    def monthly_pay(self):`, `        return self.hours * self.rate`, ``, `for e in staff:`, `    print(e.payslip())`],
+    steps: [
+      { l: [2, 9], cap: `Both children call super().__init__(name) first, so self.name is set by the parent. Then they store their own data.` },
+      { l: 15, v: { e: `Ayesha` }, cap: `First: Ayesha, a Permanent employee on Rs 90000.` },
+      { l: 16, cap: `e.payslip() — inherited from Employee. Inside, it calls self.monthly_pay().` },
+      { l: 5, cap: `Ayesha is Permanent, so Permanent's monthly_pay() runs: return 90000.` },
+      { l: 16, out: `Ayesha: Rs 90000`, cap: `payslip() builds the text and the loop prints it.`, ck: `good` },
+      { l: 15, v: { e: `Bilal` }, cap: `Next: Bilal, Contract, 120 hours at Rs 600.` },
+      { l: 13, cap: `Contract's monthly_pay(): 120 × 600 = 72000.` },
+      { l: 16, out: `Bilal: Rs 72000`, ck: `good`, cap: `Same payslip() method, different monthly_pay(). That is the template method again.` },
+      { err: [`TypeError: Can't instantiate abstract`, `class Intern without an implementation`, `for abstract method 'monthly_pay'`], crash: true, cap: `Task 4: Intern("Sara") is refused. Intern inherited the blank and never filled it.`, ck: `bad` } ] },
+  notes: `Real output:\nAyesha: Rs 90000\nBilal: Rs 72000\n\nTask 4, real message (one line in Python, wrapped here to fit):\nTypeError: Can't instantiate abstract class Intern without an implementation for abstract method 'monthly_pay'\n\nDiscussion: an Intern who is paid a stipend would write monthly_pay() returning a fixed amount. Ask students to write it in one line.` },
+
+{ type: `summary`, group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1 · Recap`, t: `Promises a parent can force`, items: [
+    `An abstract class is a form with blanks: <b>class X(ABC)</b> plus <b>@abstractmethod</b>`,
+    `Python refuses to create an object while any blank is still empty — a loud, early TypeError`,
+    `An abstract class can still have data and finished methods (the template method pattern)`,
+    `An interface is an ABC with only blanks: it says what a class CAN do`,
+    `Best practice: if every child must do it, make it abstract — do not rely on memory` ],
+  next: `Next lecture: teaching objects to work with print, ==, + and sorted().`,
+  notes: `Ask three students to explain one line each, in their own words, before you move on.` },
+
+// ================= WEEK 10 · LECTURE 2 =================
+{ type: `section`, group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `Teaching objects<br>to speak Python`, sub: `Special methods: __str__, __eq__, __add__, __lt__, __len__`,
+  notes: `Aim: students can write __str__, __eq__ and __add__ for a small value class, and explain that Python rewrites a + b into a.__add__(b).\n\nTime plan: 10 min the problem, 10 min the rewrite idea, 25 min Money, 15 min Problem 18.\n\nThe running example is Money. It fits: everyone understands what adding two amounts means.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `Python doesn't understand our objects`, scene: `trace`,
+  d: { codeW: 520, conAt: `right`, code: [`class Money:`, `    def __init__(self, rupees):`, `        self.rupees = rupees`, ``, `m = Money(500)`, `print(m)`, ``, `a = Money(500)`, `b = Money(500)`, `print(a == b)`, `print(a + b)`],
+    steps: [
+      { l: 4, cap: `A tiny class: Money holds an amount in rupees. Let's try to use it like a normal number.` },
+      { l: 5, out: `<__main__.Money object at 0x7f8fab2b6f90>`, cap: `print(m) shows the class name and a memory address. Imagine that on a customer's receipt.`, ck: `bad` },
+      { l: 9, out: `False`, cap: `Two Rs 500 amounts are "not equal"? Without instructions, == only asks: is this the very same object?`, ck: `bad` },
+      { l: 10, err: [`TypeError: unsupported operand type(s) for +:`, `'Money' and 'Money'`], crash: true, cap: `And + is not allowed at all. Python has no idea what adding two Money objects should mean.`, ck: `bad` },
+      { cap: `None of this is Python's fault. We never told it how a Money should print, compare or add. Today we will.` } ] },
+  notes: `Real output (Python 3.13). The address 0x7f8fab2b6f90 will be different on every computer and every run; tell students so before they ask.\n\nThe TypeError is one line in Python; it is wrapped here to fit the box.\n\nAlso true but not shown: sorted([Money(900), Money(150)]) fails with\nTypeError: '<' not supported between instances of 'Money' and 'Money'.\nWe fix that later in the lecture.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `The secret rewrite`, scene: `stage`,
+  d: { actors: [
+      { id: `h1`, cls: `lbl`, x: 150, y: 140, text: `You write` },
+      { id: `h2`, cls: `lbl`, x: 640, y: 140, text: `Python actually calls` },
+      ...[[`print(m)`, `m.__str__()`, `How should I look as text?`], [`a == b`, `a.__eq__(b)`, `Are we the same value?`], [`a + b`, `a.__add__(b)`, `What do we make together?`], [`a < b`, `a.__lt__(b)`, `Am I smaller? (sorted, min, max)`], [`len(cart)`, `cart.__len__()`, `How many inside?`]].flatMap((r, k) => [
+        { id: `l${k}`, cls: `box soft ctr2 m`, x: 150, y: 172 + k * 66, w: 260, h: 54, text: r[0], style: `font:700 20px var(--f-mono)` },
+        { id: `a${k}`, arrow: true, cls: `amber`, x1: 424, y1: 199 + k * 66, x2: 628, y2: 199 + k * 66, hidden: true },
+        { id: `r${k}`, cls: `box navy ctr2 m`, x: 640, y: 172 + k * 66, w: 280, h: 54, text: r[1], hidden: true, style: `font:700 20px var(--f-mono)` },
+        { id: `q${k}`, cls: `say`, x: 936, y: 186 + k * 66, w: 280, text: r[2], hidden: true, style: `font-size:16px;color:var(--muted)` } ]),
+      { id: `punch`, cls: `punch`, x: 64, y: 512, w: 1152, h: 70, hidden: true, html: `"Dunder" = double underscore. You WRITE these methods; Python CALLS them for you. You almost never call them yourself.` } ],
+    steps: [
+      { cap: `Python has a translator inside. When you use a symbol on an object, it translates the symbol into a method call.` },
+      ...[0, 1, 2, 3, 4].map((k) => ({ set: { [`a${k}`]: { show: true }, [`r${k}`]: { show: true }, [`q${k}`]: { show: true }, [`l${k}`]: { cls: `box soft ctr2 m glow` } },
+        cap: [`print(m) becomes m.__str__(). If your class has __str__, its answer is printed.`, `a == b becomes a.__eq__(b). You decide what "equal" means.`, `a + b becomes a.__add__(b). a is self, b is other.`, `a < b becomes a.__lt__(b). sorted(), min() and max() all use it.`, `len(cart) becomes cart.__len__().`][k] })),
+      { set: { punch: { show: true } }, cap: `Like a meeting with a translator: you speak in symbols, the translator talks to the class in method names.`, ck: `good` } ] },
+  notes: `This one slide is the key to the whole lecture. If students understand "a + b is really a.__add__(b)", the rest is just writing ordinary methods.\n\nPronunciation: __add__ is said "dunder add". __init__, which they have used since Week 2, is also a dunder method: Money(500) makes Python call __init__. They already know one!\n\nThe glow on the left box shows which symbol we are translating.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `__str__ and __eq__`, scene: `trace`,
+  d: { codeW: 600, conAt: `right`, code: [`class Money:`, `    def __init__(self, rupees):`, `        self.rupees = rupees`, ``, `    def __str__(self):`, `        return "Rs " + str(self.rupees)`, ``, `    def __eq__(self, other):`, `        return self.rupees == other.rupees`, ``, `m = Money(500)`, `print(m)`, `print(m == Money(500))`, `print(m is Money(500))`],
+    steps: [
+      { l: 11, cap: `print(m). Python looks for m.__str__() — and this time it exists.` },
+      { l: 5, q: `"Rs " + str(500)`, cap: `__str__ must RETURN a string. It does not print; print() does the printing.` },
+      { l: 11, out: `Rs 500`, cap: `Now the receipt reads properly.`, ck: `good` },
+      { l: 12, cap: `m == Money(500) becomes m.__eq__(Money(500)). self is m, other is the new Money.` },
+      { l: 8, q: [`500 == 500`, `True`], cap: `We decided: two Money objects are equal when their rupees are equal.` },
+      { l: 12, out: `True`, ck: `good`, cap: `== now compares VALUES.` },
+      { l: 13, out: `False`, cap: `is still asks "the very same object?". It always will; you cannot change is.`, ck: `warn` } ] },
+  notes: `Real output:\nRs 500\nTrue\nFalse\n\nMost common mistake: writing print("Rs", self.rupees) inside __str__ instead of return. Python then raises TypeError: __str__ returned non-string (type NoneType). Tell them: __str__ RETURNS text.\n\nNext slide explains == versus is with a picture.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `== and is: two different questions`, scene: `stage`,
+  d: { actors: [
+      { id: `n1`, cls: `obj`, x: 140, y: 160, w: 320, html: OB(`m · a Money`, [[`rupees`, `500`], [`id (serial no.)`, `AB-1234`]]) },
+      { id: `n2`, cls: `obj`, x: 820, y: 160, w: 320, html: OB(`Money(500) · another one`, [[`rupees`, `500`], [`id (serial no.)`, `XK-8890`]]) },
+      { id: `q1`, cls: `box soft ctr2`, x: 390, y: 330, w: 500, h: 70, hidden: true, html: `<span class="m" style="font-size:22px">m is Money(500)</span>&nbsp;&nbsp;<span class="pill f">False</span>` },
+      { id: `q2`, cls: `box soft ctr2`, x: 390, y: 420, w: 500, h: 70, hidden: true, html: `<span class="m" style="font-size:22px">m == Money(500)</span>&nbsp;&nbsp;<span class="pill t">True</span>` },
+      { id: `s1`, arrow: true, cls: `red`, x1: 470, y1: 250, x2: 810, y2: 250, hidden: true },
+      { id: `s2`, arrow: true, cls: `green`, x1: 470, y1: 218, x2: 810, y2: 218, hidden: true },
+      { id: `punch`, cls: `punch`, x: 64, y: 512, w: 1152, h: 70, hidden: true, html: `is → "the same note?" (serial number)  ·  == → "worth the same?" (your __eq__)` } ],
+    steps: [
+      { cap: `Two Rs 500 notes in your wallet. Are they "the same"? It depends on the question.` },
+      { set: { s1: { show: true }, q1: { show: true }, n1: { cls: `obj red` }, n2: { cls: `obj red` } }, cap: `is compares the serial numbers: are these one and the same note? No — two different notes.`, ck: `bad` },
+      { set: { s1: { show: false }, s2: { show: true }, q2: { show: true }, n1: { cls: `obj green` }, n2: { cls: `obj green` } }, cap: `== (with our __eq__) compares the value: are they worth the same? Yes, both Rs 500.`, ck: `good` },
+      { set: { punch: { show: true } }, cap: `For values like money, dates and marks, you almost always want ==. Use is only for "is it None?".` } ] },
+  notes: `The "serial number" is a picture of the object's identity (id(m) in Python). Python does not literally store a serial number; it is just the easiest way to show what is compares.\n\nBest practice to state: compare values with ==, and use is only for None (if x is None:). Students from Week 3 remember "two names, one object" — is is the question that trap was about.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `__add__ makes a new object`, scene: `trace`,
+  d: { codeW: 620, vars: [`a`, `b`, `total`], code: [`    def __add__(self, other):`, `        return Money(self.rupees + other.rupees)`, ``, `a = Money(500)`, `b = Money(300)`, `total = a + b`, `print(total)`, `print(a)`, `print(a + 100)`],
+    steps: [
+      { l: 0, cap: `Inside class Money, one more method. other is whatever is on the right of the +.` },
+      { l: 3, v: { a: `Rs 500` }, cap: `a holds Rs 500.` },
+      { l: 4, v: { b: `Rs 300` }, cap: `b holds Rs 300.` },
+      { l: 5, cap: `a + b. Python rewrites it as a.__add__(b): self is a, other is b.` },
+      { l: 1, q: `500 + 300 = 800`, cap: `Add the two amounts and pack the answer in a BRAND-NEW Money.` },
+      { l: 5, v: { total: `Rs 800` }, cap: `The new Money goes into total.` },
+      { l: 6, out: `Rs 800`, cap: `print uses __str__, so we see Rs 800.`, ck: `good` },
+      { l: 7, out: `Rs 500`, cap: `a is untouched. 2 + 3 does not change the 2; a + b must not change a either.`, ck: `good` },
+      { l: 8, err: [`AttributeError: 'int' object has no`, `attribute 'rupees'`], crash: true, cap: `100 is a plain int. Our __add__ tries other.rupees, and an int has no rupees.`, ck: `bad` } ] },
+  notes: `Real output:\nRs 800\nRs 500\nAttributeError: 'int' object has no attribute 'rupees'\n\nBest practice: __add__ should return a NEW object and never change self. A common wrong version is:\n    self.rupees = self.rupees + other.rupees\n    return self\nThat secretly changes a, which surprises everybody.\n\nThe last error is a good discussion: should Money + 100 work? It is a design choice. For now, our Money only adds to Money, and the error message tells us so clearly.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `__lt__ unlocks sorting`, scene: `trace`,
+  d: { codeW: 600, list: { name: `prices`, vals: [`900`, `150`, `400`] }, conAt: `right`, code: [`    def __lt__(self, other):`, `        return self.rupees < other.rupees`, ``, `prices = [Money(900), Money(150), Money(400)]`, `for p in sorted(prices):`, `    print(p)`, `print(max(prices))`],
+    steps: [
+      { l: 3, cap: `Before __lt__, sorted(prices) failed: '<' not supported between instances of 'Money' and 'Money'.`, ck: `bad` },
+      { l: 0, cap: `__lt__ answers one question: "am I less than other?" lt = less than.` },
+      { l: 4, q: [`e.g. Money(150) < Money(400)`, `True`], p: 1, cap: `sorted() compares pairs again and again with <. Each < becomes __lt__.` },
+      { l: 5, out: `Rs 150`, p: 1, cap: `Smallest first.` },
+      { l: 5, out: `Rs 400`, p: 2 },
+      { l: 5, out: `Rs 900`, p: 0, cap: `sorted() gives a NEW sorted list. prices itself keeps its order.` },
+      { l: 6, out: `Rs 900`, p: -1, cap: `max() and min() also use <, so they work for free.`, ck: `good` } ] },
+  notes: `Real output:\nRs 150\nRs 400\nRs 900\nRs 900\n\nDo not promise which pairs sorted() compares or in what order: that is Python's business. The "e.g." in the check strip is just one comparison it might do.\n\nOne method, three features: sorted(), min(), max(). This is why special methods are worth writing.` },
+
+{ group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2`, t: `The menu, and when to stop`, scene: `table`,
+  d: { cols: [`You want`, `Write`, `Example`, `Used by`], widths: [250, 200, 360, 342], mono: [1, 2], each: true, rows: [
+      [`Nice printing`, `__str__`, `return "Rs " + str(self.rupees)`, `print(), str()`],
+      [`Compare values`, `__eq__`, `return self.rupees == other.rupees`, `==, and !=`],
+      [`Add`, `__add__`, `return Money(self.rupees + other.rupees)`, `+`],
+      [`Subtract`, `__sub__`, `return Money(self.rupees - other.rupees)`, `-`],
+      [`Order`, `__lt__`, `return self.rupees < other.rupees`, `<, sorted(), min(), max()`],
+      [`Count`, `__len__`, `return len(self.items)`, `len(cart)  →  3`] ],
+    punch: `Best practice: add an operator only when its meaning is obvious. Money + Money? Yes. Student + Student? What would that even mean?` },
+  caps: [`Write __str__ for almost every class. It makes debugging much easier.`, `If Python has your __eq__, it works out != by itself.`, `+ for things that really add up: money, time, distances.`, `__sub__ follows the same shape as __add__.`, `One method, many features.`, `A Cart with three items: len(c) printed 3 when we ran it.`, `Surprising operators make code harder to read, not easier.`],
+  notes: `The Cart example (checked in Python 3.13):\nclass Cart:\n    def __init__(self):\n        self.items = []\n    def add(self, item):\n        self.items.append(item)\n    def __len__(self):\n        return len(self.items)\nc = Cart(); c.add("pen"); c.add("copy"); c.add("bag")\nprint(len(c))   # 3\n\nThe last line of the table is the one to stress for "follow best practices": operator overloading is a tool for clarity. If a reader has to guess what + does, use a normal method with a clear name instead (e.g. merge_with).` },
+
+{ type: `practice`, group: `Week 10 · Lecture 2`, k: `Problem 18`, t: `Class timings`, scene: `practice`,
+  d: { codes: [{ w: 560, small: true, title: `Given`, lines: [`class Duration:`, `    def __init__(self, hours, minutes):`, `        self.hours = hours`, `        self.minutes = minutes`, ``, `a = Duration(1, 50)     # a lab`, `b = Duration(0, 20)     # a break`, `print(a)`, `print(a + b)`, `print(a + b == Duration(2, 10))`, `print(Duration(0, 90) == Duration(1, 30))`, `print(Duration(0, 90))`] }],
+    tasks: { h: `Your task`, items: [`Write <b>__str__</b> so that print(a) shows <b>1h 50m</b>.`, `Write <b>__add__</b>. It must return a NEW Duration with minutes below 60.`, `Write <b>__eq__</b>: equal when the total minutes are equal.`, `Predict all five lines of output. The last one is a trap — why?`] },
+    hint: `Turn both durations into total minutes first. Then hours = total // 60 and minutes = total % 60.`, hintY: 520, hintX: 642, hintW: 574, time: `15 minutes · pairs`, tasksH: 370 },
+  notes: `The timetable example is close to home: a lab of 1h 50m plus a 20 minute break.\n\nWhat to look for:\n1. Adding hours to hours and minutes to minutes and stopping there: they get 1h 70m.\n2. __str__ that prints instead of returning.\n3. __eq__ that compares hours and minutes separately: then Duration(0, 90) == Duration(1, 30) is False.\n\nThe final print is the design discussion. Let them argue about it before the solution.` },
+
+{ type: `solution`, group: `Week 10 · Lecture 2`, k: `Problem 18 · Solution`, t: `Class timings, worked`, scene: `trace`,
+  d: { codeW: 800, small: true, conAt: `right`, code: [`class Duration:                    # __init__ as given`, `    def __str__(self):`, `        return str(self.hours) + "h " + str(self.minutes) + "m"`, `    def __add__(self, other):`, `        total = (self.hours + other.hours) * 60 + self.minutes + other.minutes`, `        return Duration(total // 60, total % 60)`, `    def __eq__(self, other):`, `        return self.hours * 60 + self.minutes == other.hours * 60 + other.minutes`, ``, `a = Duration(1, 50)`, `b = Duration(0, 20)`, `print(a)`, `print(a + b)`, `print(a + b == Duration(2, 10))`, `print(Duration(0, 90) == Duration(1, 30))`, `print(Duration(0, 90))`],
+    steps: [
+      { l: 11, out: `1h 50m`, cap: `__str__ joins the pieces into one string and returns it.` },
+      { l: 12, cap: `a + b becomes a.__add__(b).` },
+      { l: 4, cap: `total = (1 + 0) × 60 + 50 + 20 = 130 minutes.` },
+      { l: 5, cap: `130 // 60 = 2 hours. 130 % 60 = 10 minutes left over. A new Duration(2, 10).` },
+      { l: 12, out: `2h 10m`, ck: `good`, cap: `Not 1h 70m. Total minutes first, then split.` },
+      { l: 13, out: `True`, cap: `130 minutes == 130 minutes.` },
+      { l: 14, out: `True`, cap: `90 minutes == 90 minutes. Comparing hours and minutes separately would wrongly say False.`, ck: `good` },
+      { l: 15, out: `0h 90m`, cap: `The trap: __init__ never tidies up, so this Duration prints 0h 90m. Better design: tidy the minutes in __init__ too.`, ck: `warn` } ] },
+  notes: `Real output:\n1h 50m\n2h 10m\nTrue\nTrue\n0h 90m\n\nAlso, a still prints 1h 50m afterwards: __add__ made a new object and left a alone.\n\nImproved __init__ for discussion (ask a student to write it):\n    def __init__(self, hours, minutes):\n        total = hours * 60 + minutes\n        self.hours = total // 60\n        self.minutes = total % 60\nWith that, __add__ could simply return Duration(0, total). Good design means one place is responsible for keeping the object tidy.` },
+
+{ type: `summary`, group: `Week 10 · Lecture 2`, k: `Week 10 · Lecture 2 · Recap`, t: `Objects that speak Python`, items: [
+    `Python rewrites symbols into method calls: a + b → a.__add__(b)`,
+    `__str__ RETURNS the text that print() shows`,
+    `__eq__ decides what "equal" means; is still means "the very same object"`,
+    `__add__ returns a NEW object and never changes self`,
+    `__lt__ unlocks sorted(), min() and max(); __len__ unlocks len()`,
+    `Best practice: overload an operator only when its meaning is obvious` ],
+  next: `Next week: things that belong to the whole class, not to one object.`,
+  notes: `Quick oral check: "What does Python actually call when you write x < y?" Every student should answer x.__lt__(y).` },
+
+// ================= WEEK 11 · LECTURE 1 =================
+{ type: `section`, group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `One for all`, sub: `Class attributes, @classmethod and @staticmethod`,
+  notes: `Aim: students can tell an instance attribute from a class attribute, predict the shadowing trap, and choose between a normal method, @classmethod and @staticmethod.\n\nTime plan: 20 min class attributes and the trap, 15 min classmethod, 10 min staticmethod and the table, 15 min Problem 19.` },
+
+{ group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `The notice board`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`class Student:`, `    college = "BUITEMS"`, `    count = 0`, ``, `    def __init__(self, name):`, `        self.name = name`, `        Student.count = Student.count + 1`, ``, `a = Student("Ali")`, `b = Student("Sara")`, `print(Student.count)`, `print(a.college, b.college)`, `Student.college = "BUITEMS Quetta"`, `print(a.college)`], x: 64, y: 132, w: 560, small: true },
+      { id: `cls`, cls: `obj cls`, x: 790, y: 140, w: 330, html: OB(`class Student · shared`, [[`college`, `"BUITEMS"`], [`count`, `0`]]) },
+      { id: `oa`, cls: `obj`, x: 680, y: 380, w: 220, hidden: true, html: OB(`a`, [[`name`, `"Ali"`]]) },
+      { id: `ob`, cls: `obj`, x: 1000, y: 380, w: 216, hidden: true, html: OB(`b`, [[`name`, `"Sara"`]]) },
+      { id: `la`, arrow: true, cls: `dash`, x1: 790, y1: 378, x2: 880, y2: 252, hidden: true },
+      { id: `lb`, arrow: true, cls: `dash`, x1: 1108, y1: 378, x2: 1040, y2: 252, hidden: true },
+      { id: `scr`, cls: `screen`, x: 680, y: 466, w: 536, h: 118, html: SCR(`Screen`, []) } ],
+    steps: [
+      { hl: { code: [1, 2] }, cap: `college and count are written inside the class but OUTSIDE any method. They belong to the class itself: one copy, shared by everyone.` },
+      { hl: { code: [8, 4, 5, 6] }, set: { oa: { show: true }, la: { show: true }, cls: { html: OB(`class Student · shared`, [[`college`, `"BUITEMS"`], [`count`, `1`]]) } }, cap: `Ali is created. His name goes on HIS object. Student.count goes up on the CLASS: now 1.` },
+      { hl: { code: [9] }, set: { ob: { show: true }, lb: { show: true }, cls: { html: OB(`class Student · shared`, [[`college`, `"BUITEMS"`], [`count`, `2`]]) } }, cap: `Sara is created. Her own name, and the shared count becomes 2.` },
+      { hl: { code: [10, 11] }, set: { scr: { html: SCR(`Screen`, [`2`, `BUITEMS BUITEMS`]) } }, cap: `a.college: a has no college of its own, so Python follows the dotted line up to the class.` },
+      { hl: { code: [12, 13] }, set: { cls: { cls: `obj cls`, html: OB(`class Student · shared`, [[`college`, `"BUITEMS Quetta"`], [`count`, `2`]]) }, scr: { html: SCR(`Screen`, [`2`, `BUITEMS BUITEMS`, `BUITEMS Quetta`]) } }, cap: `Change it once on the class, and every student sees the new value. Like updating one notice board.`, ck: `good` } ] },
+  notes: `Real output:\n2\nBUITEMS BUITEMS\nBUITEMS Quetta\n\nAnalogy: the college notice board. There is one board. Every student reads the same board. Each student also has their own ID card (self.name).\n\nPoint at line 7: we write Student.count, not self.count. The next slide and Problem 19 show what goes wrong with self.count.\n\nLookup rule to write on the board: Python looks on the OBJECT first; if it is not there, it looks on the CLASS.` },
+
+{ group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `The sticky-note trap`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`a.college = "UMT"`, ``, `print(a.college, "|", b.college, "|", Student.college)`], x: 64, y: 132, w: 600, small: true },
+      { id: `cls`, cls: `obj cls`, x: 790, y: 140, w: 330, html: OB(`class Student · shared`, [[`college`, `"BUITEMS Quetta"`], [`count`, `2`]]) },
+      { id: `oa`, cls: `obj`, x: 680, y: 380, w: 220, html: OB(`a`, [[`name`, `"Ali"`]]) },
+      { id: `ob`, cls: `obj`, x: 1000, y: 380, w: 216, html: OB(`b`, [[`name`, `"Sara"`]]) },
+      { id: `la`, arrow: true, cls: `dash`, x1: 790, y1: 378, x2: 880, y2: 252 },
+      { id: `lb`, arrow: true, cls: `dash`, x1: 1108, y1: 378, x2: 1040, y2: 252 },
+      { id: `note`, cls: `note`, x: 700, y: 300, text: `college = "UMT"`, hidden: true },
+      { id: `scr`, cls: `screen`, x: 64, y: 250, w: 600, h: 80, html: SCR(`Screen`, []) },
+      { id: `rule`, cls: `punch tone-amber`, x: 64, y: 360, w: 580, h: 210, hidden: true, html: `Reading through an object is fine:<br>&nbsp;&nbsp;a.college → finds the class value.<br><br>Writing through an object makes a private copy:<br>&nbsp;&nbsp;a.college = ... → only a changes.<br><br>To change shared data, write <b>Student.college = ...</b>` } ],
+    steps: [
+      { cap: `Same picture as before. Now someone writes a.college = "UMT". Does the notice board change?` },
+      { hl: { code: [0] }, set: { note: { show: true, x: 700, y: 446 }, oa: { cls: `obj red` }, la: { show: false } }, cap: `No! Writing through a creates a NEW attribute on a only — a sticky note on Ali's own copy.`, ck: `warn` },
+      { hl: { code: [2] }, set: { scr: { html: SCR(`Screen`, [`UMT | BUITEMS Quetta | BUITEMS Quetta`]) } }, cap: `a finds its sticky note first. b and the class still show the shared value.`, ck: `bad` },
+      { set: { rule: { show: true } }, cap: `The sticky note now HIDES the shared value for a. If the class value changes later, a will not see it.` } ] },
+  notes: `Real output:\nUMT | BUITEMS Quetta | BUITEMS Quetta\n\nThe official name is "shadowing": the instance attribute shadows (hides) the class attribute with the same name.\n\nThis trap is the same family as the Week 3 traps: something looks shared but isn't, or looks private but isn't. Problem 19 is this trap with a counter, and nearly everyone gets it wrong the first time.` },
+
+{ group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `@classmethod: another way in`, scene: `trace`,
+  d: { codeW: 600, small: true, locals: [`roll_no`, `name`, `marks`], frameName: `from_csv`, conAt: `right`, code: [`class Student:`, `    def __init__(self, roll_no, name, marks):`, `        self.roll_no = roll_no`, `        self.name = name`, `        self.marks = marks`, ``, `    @classmethod`, `    def from_csv(cls, line):`, `        roll_no, name, marks = line.split(",")`, `        return cls(roll_no, name, int(marks))`, ``, `s = Student.from_csv("CS-101,Ali,78")`, `print(s.name, s.marks + 2)`],
+    steps: [
+      { l: 11, cap: `Marks often arrive as a line of text, from a file or a Google Form export: "CS-101,Ali,78". We want a Student from it.` },
+      { l: 7, frame: `open`, cap: `from_csv is called on the CLASS, not on an object. Its first parameter is cls: the class itself, Student.` },
+      { l: 8, v: { roll_no: `CS-101`, name: `Ali`, marks: `'78'` }, from: `frame`, cap: `split(",") cuts the text at each comma. Three pieces — all text, even the 78.` },
+      { l: 9, cap: `cls(...) means Student(...). int('78') turns the text into the number 78. __init__ runs as usual.` },
+      { l: 11, frame: `close`, cap: `from_csv hands back a complete, ready Student. It is a second "door" into the class.`, ck: `good` },
+      { l: 12, out: `Ali 80`, cap: `marks really is a number: 78 + 2 = 80.`, ck: `good` } ] },
+  notes: `Real output: Ali 80\n\nVocabulary: a classmethod that builds and returns an object is called a "factory" or an "alternative constructor". Python itself has them, e.g. int.from_bytes and dict.fromkeys.\n\nWhy cls and not just Student? If a child class (say, PGStudent) calls PGStudent.from_csv(...), cls is PGStudent, so the right kind of object is made. Writing Student(...) inside would always make a plain Student.\n\nWhy not a plain function outside the class? Because "how to read a Student from CSV" is knowledge about Students. Keep it with the class.` },
+
+{ group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `@staticmethod: a tool kept in the class`, scene: `trace`,
+  d: { codeW: 700, small: true, conAt: `right`, code: [`class Student:`, `    ...`, `    @staticmethod`, `    def is_valid_roll(roll_no):`, `        return roll_no.startswith("CS-") and len(roll_no) == 6`, ``, `print(Student.is_valid_roll("CS-101"))`, `print(Student.is_valid_roll("101"))`],
+    steps: [
+      { l: [2, 3], cap: `No self. No cls. A static method needs neither an object nor the class — only its own parameters.` },
+      { l: 6, cap: `Check "CS-101" before we even create a Student.` },
+      { l: 4, q: [`"CS-101" starts with "CS-" and has 6 characters`, `True`] },
+      { l: 6, out: `True`, ck: `good`, cap: `A valid roll number.` },
+      { l: 7, cap: `Now "101".` },
+      { l: 4, q: [`"101" starts with "CS-"`, `False`], cap: `The first check is already False, so and stops there.` },
+      { l: 7, out: `False`, cap: `It lives in the class only because it belongs to the topic — like a ruler kept in the geometry box.`, ck: `good` } ] },
+  notes: `Real output:\nTrue\nFalse\n\nHonest note for students: a static method could just as well be a normal function outside the class. We put it inside to keep related things together, so that someone looking for "roll number rules" finds them in Student.\n\nThe "..." on line 2 stands for the __init__ and from_csv from the previous slide.` },
+
+{ group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1`, t: `Three kinds of method`, scene: `table`,
+  d: { cols: [`Kind`, `First parameter`, `Can use`, `Called as`, `Use it for`], widths: [200, 170, 260, 250, 272], mono: [1, 3], each: true, rows: [
+      [`Normal method`, `self`, `this object's data`, `s.payslip()`, `almost everything`],
+      [`@classmethod`, `cls`, `the class: make objects, shared data`, `Student.from_csv(...)`, `other ways to create objects`],
+      [`@staticmethod`, `(none)`, `only its own parameters`, `Student.is_valid_roll(...)`, `small helper checks on the topic`] ],
+    punch: `Choosing: needs the object? → normal. Needs the class? → @classmethod. Needs neither? → @staticmethod.` },
+  caps: [`95% of the methods you write will be normal methods. That has not changed.`, `A class method gets the class. Most common use: a factory like from_csv.`, `A static method gets nothing automatically.`, `Ask the question in that order, and stop at the first yes.`],
+  notes: `If time is short, this slide plus the notice board slide carry the lecture. The trace slides can be set as reading.\n\nC# note for the teacher: Python's class attributes and @staticmethod are close to C#'s static fields and static methods. Python's @classmethod has no exact C# equivalent, because cls can be a child class.` },
+
+{ type: `practice`, group: `Week 11 · Lecture 1`, k: `Problem 19`, t: `The counter that would not count`, scene: `practice`,
+  d: { codes: [{ w: 520, title: `A classmate's code`, lines: [`class Counter:`, `    total = 0`, ``, `    def __init__(self):`, `        self.total = self.total + 1`, ``, `a = Counter()`, `b = Counter()`, `c = Counter()`, `print(a.total, b.total, c.total)`, `print(Counter.total)`] }],
+    tasks: { h: `Your task`, items: [`Predict both lines of output. Write them down before anyone runs it.`, `Explain the result using the sticky-note picture: what does self.total = ... do?`, `Fix the code by changing <b>one line</b>, so it counts 3 objects.`, `Predict the output after your fix.`] },
+    hint: `self.total on the right READS (and finds the class value). self.total on the left WRITES (and makes a sticky note).`, hintY: 520, hintX: 602, hintW: 614, time: `10 minutes · alone, then compare`, tasksH: 370 },
+  notes: `Insist on written predictions first. Most students predict "1 2 3" and "3". Both are wrong, which is exactly why the problem is worth doing.\n\nDo not run the code until everyone has committed to an answer.` },
+
+{ type: `solution`, group: `Week 11 · Lecture 1`, k: `Problem 19 · Solution`, t: `Why it printed 1 1 1`, scene: `stage`,
+  d: { actors: [
+      { id: `bug`, code: [`class Counter:`, `    total = 0`, `    def __init__(self):`, `        self.total = self.total + 1`, ``, `a = Counter()`, `b = Counter()`, `c = Counter()`, `print(a.total, b.total, c.total)`, `print(Counter.total)`], x: 64, y: 132, w: 540, small: true },
+      { id: `fix`, code: [`class Counter:`, `    total = 0`, `    def __init__(self):`, `        Counter.total = Counter.total + 1`, ``, `a = Counter()`, `b = Counter()`, `c = Counter()`, `print(a.total, b.total, c.total)`, `print(Counter.total)`], x: 64, y: 132, w: 540, small: true, hidden: true },
+      { id: `cls`, cls: `obj cls`, x: 820, y: 140, w: 260, html: OB(`class Counter`, [[`total`, `0`]]) },
+      ...[`a`, `b`, `c`].flatMap((n, k) => [
+        { id: `o${n}`, cls: `obj`, x: 650 + k * 196, y: 360, w: 176, hidden: true, html: OB(n, []) },
+        { id: `n${n}`, cls: `note`, x: 666 + k * 196, y: 398, text: `total = 1`, hidden: true },
+        { id: `l${n}`, arrow: true, cls: `dash`, x1: 738 + k * 196, y1: 358, x2: [880, 950, 1020][k], y2: 214, hidden: true } ]),
+      { id: `scr`, cls: `screen`, x: 64, y: 420, w: 540, h: 100, html: SCR(`Screen`, []) } ],
+    steps: [
+      { hl: { bug: [5, 3] }, set: { oa: { show: true }, la: { show: true } }, cap: `a is created. Right side first: self.total READS. a has no total yet, so Python finds the class value 0.` },
+      { hl: { bug: [3] }, set: { na: { show: true } }, cap: `0 + 1 = 1. Then self.total = WRITES — onto a itself. A sticky note on a. The class still says 0.`, ck: `warn` },
+      { hl: { bug: [6] }, set: { ob: { show: true }, lb: { show: true }, nb: { show: true } }, cap: `b repeats the exact same story: reads the class's 0, writes 1 onto b.` },
+      { hl: { bug: [7] }, set: { oc: { show: true }, lc: { show: true }, nc: { show: true } }, cap: `And c. Three sticky notes saying 1. The class was never touched.` },
+      { hl: { bug: [8, 9] }, set: { scr: { html: SCR(`Screen`, [`1 1 1`, [`0`, `e`]]) } }, cap: `Output: 1 1 1, and Counter.total is still 0.`, ck: `bad` },
+      { set: { bug: { show: false }, fix: { show: true }, na: { show: false }, nb: { show: false }, nc: { show: false }, cls: { html: OB(`class Counter`, [[`total`, `3`]]), cls: `obj cls` }, scr: { html: SCR(`Screen`, []) } }, hl: { fix: [3] }, cap: `The fix: write through the CLASS name. Each new object adds 1 to the one shared total.`, ck: `good` },
+      { hl: { fix: [8, 9] }, set: { scr: { html: SCR(`Screen`, [`3 3 3`, [`3`, `g`]]) } }, cap: `Now a.total, b.total and c.total have no sticky notes, so all three read the class value: 3.`, ck: `good` } ] },
+  notes: `Real output, buggy version:\n1 1 1\n0\n\nReal output, fixed version:\n3 3 3\n3\n\nThe one-sentence lesson: to CHANGE a class attribute, always write ClassName.attribute = ..., never self.attribute = ....\n\nIn the fixed picture the objects are empty boxes — that is correct: they hold no data of their own at all. The yellow sticky notes in the buggy picture ARE the private copies.` },
+
+{ type: `summary`, group: `Week 11 · Lecture 1`, k: `Week 11 · Lecture 1 · Recap`, t: `One for all`, items: [
+    `A class attribute is written in the class, outside any method: one copy, shared by every object`,
+    `Reading obj.x looks on the object first, then on the class`,
+    `Writing obj.x = ... makes a private copy on that object (the sticky-note trap)`,
+    `To change shared data, write ClassName.x = ...`,
+    `@classmethod receives cls — use it for factories like from_csv`,
+    `@staticmethod receives nothing — a helper that belongs to the topic` ],
+  next: `Next lecture: what to do when things go wrong.`,
+  notes: `Ask: "Why did Problem 19 print 1 1 1?" One student explains in one sentence.` },
+
+// ================= WEEK 11 · LECTURE 2 =================
+{ type: `section`, group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `Fail loudly,<br>recover gracefully`, sub: `raise, try / except / else / finally, and custom exception classes`,
+  notes: `Aim: students can define a small family of custom exceptions, raise one from a method, catch it in the right place, and predict the order of try / except / else / finally.\n\nTime plan: 10 min why, 10 min the family, 15 min the ATM run, 10 min the call stack, 15 min Problem 20.\n\nStudents met tracebacks in Programming Fundamentals. Today they learn to raise and catch their own.` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `A whisper or a fire alarm?`, scene: `compare`,
+  d: { left: { tone: `red`, lab: `Return a code`, h: `Easy to ignore`, code: [`def withdraw(self, amount):`, `    if amount > self.balance:`, `        return False`, `    self.balance = self.balance - amount`, `    return True`, ``, `acc.withdraw(1500)     # result ignored`, `print("Order placed", acc.balance)`], after: `Prints <b>Order placed 1000</b>. The withdrawal failed, nobody checked, and the shop ships the order without being paid.` },
+    right: { tone: `green`, lab: `Raise an exception`, h: `Impossible to ignore`, code: [`def withdraw(self, amount):`, `    if amount > self._balance:`, `        raise InsufficientFunds(amount,`, `                                self._balance)`, `    self._balance = self._balance - amount`, `    return self._balance`], after: `The method stops at once. Either someone catches the problem and handles it, or the program stops with a clear message. It can never be silently skipped.` },
+    punch: `A return value is a whisper: easy to miss. An exception is a fire alarm: everyone must react.` },
+  caps: [`The old way: return False when something goes wrong, and hope the caller checks.`, `The OOP way: raise an exception that carries the details.`, `Same lesson as Week 10 Lecture 1: loud and early beats quiet and late.`],
+  notes: `Left side checked in Python 3.13: an account with 1000, withdraw(1500) returns False, the result is ignored, and "Order placed 1000" is printed.\n\nThe right side uses _balance (with an underscore), following the encapsulation rules from Week 4.\n\nThe word "raise" is like raising your hand, or raising an alarm: "I cannot do this, someone must deal with it."` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `A family of errors`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`class BankError(Exception):`, `    pass`, ``, `class InsufficientFunds(BankError):`, `    def __init__(self, needed, available):`, `        msg = "Need Rs " + str(needed)`, `        msg = msg + ", only Rs " + str(available) + " available"`, `        super().__init__(msg)`, `        self.needed = needed`, `        self.available = available`, ``, `class AccountFrozen(BankError):`, `    pass`], x: 64, y: 132, w: 720, small: true },
+      { id: `ex`, cls: `box soft ctr2 m`, x: 900, y: 132, w: 230, h: 50, text: `Exception`, hidden: true },
+      { id: `be`, cls: `box navy ctr2 m`, x: 900, y: 232, w: 230, h: 50, text: `BankError`, hidden: true },
+      { id: `inf`, cls: `box red ctr2 m`, x: 810, y: 340, w: 210, h: 50, text: `InsufficientFunds`, hidden: true, style: `font-size:15px` },
+      { id: `fr`, cls: `box red ctr2 m`, x: 1036, y: 340, w: 180, h: 50, text: `AccountFrozen`, hidden: true, style: `font-size:15px` },
+      { id: `e1`, arrow: true, x1: 1015, y1: 230, x2: 1015, y2: 186, hidden: true },
+      { id: `e2`, arrow: true, x1: 915, y1: 338, x2: 980, y2: 286, hidden: true },
+      { id: `e3`, arrow: true, x1: 1126, y1: 338, x2: 1060, y2: 286, hidden: true },
+      { id: `data`, cls: `obj red`, x: 810, y: 420, w: 300, hidden: true, html: OB(`InsufficientFunds(1500, 1000)`, [[`needed`, `1500`], [`available`, `1000`]]) },
+      { id: `net`, cls: `box green dash`, x: 798, y: 326, w: 418, h: 78, hidden: true, style: `background:transparent` },
+      { id: `netl`, cls: `tagp green`, x: 950, y: 410, text: `except BankError catches both`, hidden: true } ],
+    steps: [
+      { hl: { code: [0, 1] }, set: { ex: { show: true }, be: { show: true }, e1: { show: true } }, cap: `Every exception in Python is an object of a class that inherits from Exception. BankError is our family name.` },
+      { hl: { code: [3, 11] }, set: { inf: { show: true }, fr: { show: true }, e2: { show: true }, e3: { show: true } }, cap: `Two specific problems, both children of BankError. The names say exactly what went wrong.` },
+      { hl: { code: [4, 5, 6, 7, 8, 9] }, set: { data: { show: true } }, cap: `An exception is a normal object, so it can carry data: how much was needed, how much was there. super().__init__(msg) stores the message.` },
+      { set: { data: { show: false }, net: { show: true }, netl: { show: true } }, cap: `Catching the family name catches every member. Like calling "Khan sahab!" in a room: every Khan turns around.`, ck: `good` } ] },
+  notes: `This is inheritance (Week 7) and is-a, used for errors: InsufficientFunds IS-A BankError IS-A Exception.\n\nBest practice: one base exception for your module or project (BankError), and small specific children. Callers can then choose to catch one specific problem, or the whole family.\n\nThe message line is split into msg = ... first to keep it readable. The message is built in two steps only to keep the lines short; str(InsufficientFunds(1500, 1000)) gives "Need Rs 1500, only Rs 1000 available" (checked in Python 3.13).` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `try, except, else, finally at the ATM`, scene: `trace`,
+  d: { codeW: 620, small: true, vars: [`amt`, `balance`, `left`], conAt: `right`, code: [`    def withdraw(self, amount):        # in Account`, `        if amount > self._balance:`, `            raise InsufficientFunds(amount, self._balance)`, `        self._balance = self._balance - amount`, `        return self._balance`, ``, `for amt in (1500, 400):`, `    acc = Account(1000)`, `    try:`, `        left = acc.withdraw(amt)`, `    except InsufficientFunds as e:`, `        print("Sorry:", e)`, `    else:`, `        print("Done. Left:", left)`, `    finally:`, `        print("Thank you for using the ATM")`],
+    steps: [
+      { l: 7, v: { amt: 1500, balance: 1000 }, cap: `Run 1: a customer with Rs 1000 asks for Rs 1500.` },
+      { l: 9, cap: `try: "attempt this, and be ready if it goes wrong".` },
+      { l: 1, q: [`1500 > 1000`, `True`] },
+      { l: 2, bad: [2], cap: `raise: stop RIGHT HERE. The rest of withdraw is skipped, and so is the rest of the try block. left never gets a value.`, ck: `bad` },
+      { l: 11, dim: [12, 13], out: `Sorry: Need Rs 1500, only Rs 1000 available`, cap: `except InsufficientFunds catches it. e is the exception object; printing it shows its message.` },
+      { l: 15, dim: [12, 13], out: `Thank you for using the ATM`, cap: `else is skipped (there WAS an error). finally runs anyway.` },
+      { l: 7, v: { amt: 400, balance: 1000 }, cap: `Run 2: Rs 400 from Rs 1000.` },
+      { l: 1, q: [`400 > 1000`, `False`] },
+      { l: 3, v: { balance: 600 }, cap: `No problem: the balance drops to 600 and is returned.` },
+      { l: 9, v: { left: 600 } },
+      { l: 13, dim: [10, 11], out: `Done. Left: 600`, cap: `No exception, so except is skipped and else runs.`, ck: `good` },
+      { l: 15, out: `Thank you for using the ATM`, cap: `finally ALWAYS runs: error or not. It is where you put "give the card back".`, ck: `good` } ] },
+  notes: `Real output:\nSorry: Need Rs 1500, only Rs 1000 available\nThank you for using the ATM\nDone. Left: 600\nThank you for using the ATM\n\nThe four words in one line each (write on the board):\ntry — attempt this\nexcept — if this kind of problem happens, do this\nelse — if NO problem happened, do this\nfinally — do this no matter what\n\nBest practice: keep the try block small. Only the line that can fail goes inside; the "it worked" code goes in else.` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `The exception falls down the stack`, scene: `stage`,
+  d: { actors: [
+      { id: `code`, code: [`def pay(acc, amount):`, `    acc.withdraw(amount)        # no try here`, ``, `def checkout(acc, total):`, `    try:`, `        pay(acc, total)`, `        print("Order placed")`, `    except BankError as e:`, `        print("Payment failed:", e)`, ``, `checkout(Account(1000), 1500)`], x: 64, y: 132, w: 600, small: true },
+      { id: `scr`, cls: `screen`, x: 64, y: 456, w: 600, h: 100, html: SCR(`Screen`, []) },
+      { id: `lab`, cls: `lbl`, x: 720, y: 140, text: `Call stack · newest plate on top` },
+      { id: `p0`, cls: `plate`, x: 720, y: 500, w: 470, h: 64, html: `<span>main program</span><small>line 11</small>` },
+      { id: `p1`, cls: `plate`, x: 720, y: 420, w: 470, h: 64, hidden: true, html: `<span>checkout()</span><small>has try / except BankError</small>` },
+      { id: `p2`, cls: `plate`, x: 720, y: 340, w: 470, h: 64, hidden: true, html: `<span>pay()</span><small>no try</small>` },
+      { id: `p3`, cls: `plate`, x: 720, y: 260, w: 470, h: 64, hidden: true, html: `<span>withdraw()</span><small>1500 > 1000</small>` },
+      { id: `exc`, cls: `exc`, x: 880, y: 182, text: `InsufficientFunds`, hidden: true } ],
+    steps: [
+      { hl: { code: [10] }, cap: `Every function call puts a plate on the stack. The main program is the bottom plate.` },
+      { hl: { code: [3, 4, 5] }, set: { p1: { show: true } }, cap: `checkout() is called: a plate on top. It starts a try.` },
+      { hl: { code: [0, 1] }, set: { p2: { show: true } }, cap: `checkout calls pay(): another plate.` },
+      { hl: { code: [1] }, set: { p3: { show: true } }, cap: `pay calls withdraw(): another plate. withdraw finds 1500 > 1000.` },
+      { set: { exc: { show: true, x: 880, y: 274 } }, cap: `withdraw raises InsufficientFunds. Does withdraw catch it itself? No.`, ck: `bad` },
+      { hl: { code: [1] }, set: { p3: { cls: `plate gone` }, exc: { y: 354 } }, cap: `withdraw's plate is thrown away. The exception falls to whoever called it: pay.`, ck: `bad` },
+      { hl: { code: [6] }, bad: { code: [6] }, set: { p2: { cls: `plate gone` }, exc: { y: 434 } }, cap: `pay has no try, so its plate is thrown away too. Back in checkout, "Order placed" is skipped.`, ck: `bad` },
+      { hl: { code: [7, 8] }, set: { p1: { cls: `plate catch`, html: `<span>checkout()</span><small>✓</small>` }, exc: { cls: `exc caught` }, scr: { html: SCR(`Screen`, [`Payment failed: Need Rs 1500, only Rs 1000 available`]) } }, cap: `checkout has except BankError. InsufficientFunds IS-A BankError, so it is caught here and handled.`, ck: `good` },
+      { cap: `Best practice: catch where you can DO something useful — show a message, cancel the order. Not in every function.`, ck: `good` } ] },
+  notes: `Real output: Payment failed: Need Rs 1500, only Rs 1000 available\n(And checkout(Account(1000), 300) prints "Order placed".)\n\nAnalogy: a stack of plates at a wedding. Each call puts a plate on top. When an exception happens, Python throws plates away from the top, one at a time, until it finds a plate (function) with a matching except.\n\nKey idea: pay() did not need to know anything about errors. Only the place that can do something sensible (checkout, which talks to the customer) handles it. If nobody catches it, the program stops and prints a traceback — next slide.` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `When nobody catches it`, scene: `read`,
+  d: { panels: [
+      { x: 64, y: 132, w: 560, small: true, title: `shop.py`, lines: [`class InsufficientFunds(Exception):`, `    pass`, ``, `class Account:`, `    def __init__(self, balance):`, `        self._balance = balance`, ``, `    def withdraw(self, amount):`, `        if amount > self._balance:`, `            raise InsufficientFunds("short of Rs 500")`, `        self._balance = self._balance - amount`, ``, `def pay(acc, amount):`, `    acc.withdraw(amount)`, ``, `pay(Account(1000), 1500)`] },
+      { x: 648, y: 132, w: 568, small: true, tone: `err`, plain: true, title: `What Python prints`, lines: [`Traceback (most recent call last):`, `  File "shop.py", line 16, in <module>`, `    pay(Account(1000), 1500)`, `    ~~~^^^^^^^^^^^^^^^^^^^^^`, `  File "shop.py", line 14, in pay`, `    acc.withdraw(amount)`, `    ~~~~~~~~~~~~^^^^^^^^`, `  File "shop.py", line 10, in withdraw`, `    raise InsufficientFunds("short of Rs 500")`, `InsufficientFunds: short of Rs 500`] } ],
+    steps: [
+      { cap: `Same story, but now nobody has a try. The exception falls through every plate and the program stops.` },
+      { hl: [[1, [9]]], cap: `Read the LAST line first, as in Programming Fundamentals: the class name of the exception, then its message.`, ck: `warn` },
+      { hl: [[1, [1, 2]], [0, [15]]], cap: `Then read from the top: the plates, oldest first. The main program, line 16...` },
+      { hl: [[1, [4, 5]], [0, [13]]], cap: `...called pay, line 14...` },
+      { hl: [[1, [7, 8]], [0, [9]]], cap: `...which called withdraw, line 10, where the raise happened.` },
+      { hl: [[1, [9]]], cap: `Because we named our exception well, the last line alone already explains the problem. That is a reason to write custom exceptions.`, ck: `good` } ] },
+  notes: `This traceback was produced by Python 3.13. Only the file path was shortened to "shop.py". The message is kept short ("short of Rs 500") so every line fits on the slide.\n\nThe ~~~^^^ marks are Python 3.13's way of pointing at the exact call on each line.\n\nCompare with a vague exception: raise Exception("error") would end with "Exception: error". Ask students which one they would rather debug at 2 a.m.` },
+
+{ type: `practice`, group: `Week 11 · Lecture 2`, k: `Problem 20`, t: `Predict the transfer`, scene: `practice`,
+  d: { codes: [{ w: 520, small: true, title: `Given · classes from this lecture`, lines: [`def transfer(acc, amount):`, `    try:`, `        acc.withdraw(amount)`, `        print("A")`, `    except AccountFrozen:`, `        print("B")`, `    except BankError as e:`, `        print("C", e.needed)`, `    finally:`, `        print("D")`, `    print("E")`, ``, `transfer(Account(100), 50)`, `transfer(Account(100), 500)`, `frozen = Account(100); frozen.frozen = True`, `transfer(frozen, 50)`] }],
+    tasks: { h: `Your task`, items: [`Write the exact output of each of the three calls.`, `For the second call: which except catches it, and why not the first one?`, `Bonus: swap the two except blocks. What happens on the third call now?`] },
+    hint: `Reminder: withdraw raises AccountFrozen if the account is frozen, and InsufficientFunds if the amount is too big. Python tries the except blocks from top to bottom and uses the first one that matches.`, hintY: 470, hintX: 602, hintW: 614, time: `12 minutes · alone`, tasksH: 320 },
+  notes: `The withdraw() with the frozen check (from the verified course code):\n    def withdraw(self, amount):\n        if self.frozen:\n            raise AccountFrozen("Account is frozen")\n        if amount > self._balance:\n            raise InsufficientFunds(amount, self._balance)\n        ...\nWrite it on the board before they start.\n\nExpect these mistakes: forgetting that D prints every time, forgetting that E prints after finally, and thinking both B and C can print.` },
+
+{ type: `solution`, group: `Week 11 · Lecture 2`, k: `Problem 20 · Solution`, t: `Predict the transfer, worked`, scene: `trace`,
+  d: { codeW: 560, small: true, conAt: `right`, checkLabel: `Match?`, code: [`def transfer(acc, amount):`, `    try:`, `        acc.withdraw(amount)`, `        print("A")`, `    except AccountFrozen:`, `        print("B")`, `    except BankError as e:`, `        print("C", e.needed)`, `    finally:`, `        print("D")`, `    print("E")`, ``, `transfer(Account(100), 50)`, `transfer(Account(100), 500)`, `transfer(frozen, 50)          # frozen account`],
+    steps: [
+      { l: 12, cap: `Call 1: Rs 50 from Rs 100. Nothing goes wrong.` },
+      { l: 3, out: `A`, cap: `withdraw succeeds, so A prints. Both except blocks are skipped.` },
+      { l: 9, out: `D`, cap: `finally always runs.` },
+      { l: 10, out: `E`, ck: `good`, cap: `Then the function carries on after the whole try statement.` },
+      { l: 13, cap: `Call 2: Rs 500 from Rs 100.` },
+      { l: 2, bad: [3], cap: `withdraw raises InsufficientFunds. A is skipped.`, ck: `bad` },
+      { l: 4, q: [`Is it an AccountFrozen?`, `False`], cap: `Python checks the except blocks from the top.` },
+      { l: 6, q: [`Is it a BankError?`, `True`], cap: `InsufficientFunds IS-A BankError. Match!` },
+      { l: 7, out: `C 500`, cap: `e.needed is 500: the exception carried that number with it.` },
+      { l: 9, out: [`D`, `E`], ck: `good`, cap: `finally, then E. Handled exceptions do not stop the function.` },
+      { l: 14, cap: `Call 3: the frozen account.` },
+      { l: 4, q: [`Is it an AccountFrozen?`, `True`], cap: `withdraw raises AccountFrozen; the first except matches.` },
+      { l: 5, out: [`B`, `D`, `E`], ck: `good`, cap: `B, D, E. Only ONE except block ever runs.` },
+      { l: [4, 6], cap: `Bonus: with except BankError first, it would catch the frozen error too (AccountFrozen IS-A BankError) and then crash on e.needed. Most specific except first!`, ck: `warn` } ] },
+  notes: `Real output of the three calls:\nA\nD\nE\nC 500\nD\nE\nB\nD\nE\n\nBonus, checked in Python 3.13: with except BankError first, the frozen call prints C... and fails with\nAttributeError: 'AccountFrozen' object has no attribute 'needed'\nbecause AccountFrozen carries no needed value. finally still runs.\n\nRule: order except blocks from most specific (child) to most general (parent). It is the same reason a hospital triage checks "heart attack?" before "feeling unwell?".` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `Exceptions: good habits`, scene: `cards`,
+  d: { cols: 3, each: true, items: [
+    { n: 1, h: `Name the problem`, d: `raise InsufficientFunds(...), not raise Exception("error"). The class name is the first thing anyone reads.` },
+    { n: 2, h: `One family per project`, d: `A base class (BankError) with small, specific children. Callers choose how wide to catch.` },
+    { n: 3, h: `Carry the details`, d: `Store useful values on the exception: needed, available. The handler can then give a helpful message.` },
+    { n: 4, h: `Catch where you can act`, d: `Handle it where you can show a message or cancel the order — often far from where it was raised.` },
+    { n: 5, h: `Never swallow errors`, tone: `red`, numTone: `red`, d: `<span style="font-family:var(--f-mono)">except: pass</span> hides every problem. It brings back the silent bug from the "whisper" slide.` },
+    { n: 6, h: `Clean up in finally`, tone: `green`, numTone: `green`, d: `Return the card, close the file, release the seat: things that must happen whether it worked or not.` } ] },
+  caps: [`Good names make tracebacks readable.`, `Inheritance, used for errors.`, `An exception is an object, so it can hold data.`, `Remember the plates: let it fall to the right place.`, `The worst habit in Python. If you catch something, do something with it.`, `finally is for clean-up, not for normal work.`],
+  notes: `Number 5 is the one to be strict about in marking. A bare except: also catches things like KeyboardInterrupt (pressing Ctrl+C), which makes programs hard even to stop.\n\nIf you want one sentence for the exam: "Raise specific exceptions, catch them where you can act, and never catch silently."` },
+
+{ type: `summary`, group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2 · Recap`, t: `Fail loudly, recover gracefully`, items: [
+    `raise stops a method at once; the problem cannot be silently ignored`,
+    `try / except / else / finally: attempt, handle, "it worked", always`,
+    `Custom exceptions are classes: a family under one base, like BankError`,
+    `except Parent catches every child; put the most specific except first`,
+    `An uncaught exception falls down the call stack until something catches it, or the program stops` ],
+  next: `Next: the course so far on one page.`,
+  notes: `Exit ticket: "Write a class called SeatTaken that is a kind of BookingError." Two lines of code. Collect them at the door.` },
+
+// ================= CLOSE =================
+{ group: `Close`, k: `The whole course`, t: `Eleven weeks on one page`, scene: `table`,
+  d: { size: 15, cols: [`Week`, `Big idea`, `In one line`], widths: [90, 300, 762], each: false, rows: [
+      [`1`, `Why objects?`, `Loose variables and parallel lists fall apart; find the objects in a problem`],
+      [`2`, `Classes and objects`, `The blueprint, __init__, and methods that use self`],
+      [`3`, `Where state lives`, `Each object's own data — and the shared-list and reference traps`],
+      [`4`, `Encapsulation`, `_internal attributes, checked operations, @property`],
+      [`5`, `Composition`, `has-a: objects inside objects, and class diagrams`],
+      [`6`, `Collections of objects`, `Lists of objects, a manager object, "tell, don't ask"`],
+      [`7`, `Inheritance`, `is-a, super(), and three tests before you inherit`],
+      [`8`, `Midterm`, `Revision and the paper`],
+      [`9`, `Polymorphism`, `One call, many behaviours; overriding; duck typing`],
+      [`10`, `Abstraction · special methods`, `ABCs force promises; dunders let objects use print, ==, +, <`],
+      [`11`, `Class level · exceptions`, `Shared attributes, class/static methods; raise and catch custom errors`] ],
+    steps: [{ show: 9, cap: `Weeks 1–9: the foundations you already have.` }, { show: 11, hl: [9, 10], cap: `Weeks 10–11: the tools that make those designs safe and pleasant to use.`, ck: `good` }] },
+  notes: `Use this as a revision map before the final exam. Ask students to pick any row and give a 30-second example from their own code.` },
+
+{ type: `summary`, group: `Close`, k: `After eleven weeks`, t: `What you can now do`, items: [
+    `Force every child class to keep a promise, and get a clear error when one forgets`,
+    `Make your objects print nicely, compare by value, add up and sort`,
+    `Keep data that belongs to the whole class in the class, and avoid the sticky-note trap`,
+    `Give a class extra "doors" with @classmethod, and helpers with @staticmethod`,
+    `Raise named exceptions and handle them in the one place that can act` ],
+  next: `Week 12: the same designs in C++.`,
+  notes: `Week 12 shows these same designs in C++: abstract classes with pure virtual functions, operator overloading with operator+, static members, and try / throw / catch. Students who understood the ideas here will find mostly new spelling, not new thinking.` },
+] };
+
+</script>
+<script>
+(function () {
+"use strict";
+const D = window.DECK;
+const stage = document.getElementById("stage");
+const frame = document.getElementById("frame");
+const AREA = { x: 64, y: 132, w: 1152, h: 455, bottom: 588 };
+
+// ---------------- helpers ----------------
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const KW = /\b(def|if|elif|else|for|while|in|return|import|from|and|or|not|True|False|None|assert|raise|class|lambda|try|except|finally|as|pass|is)\b/g;
+function pyhl(line) {
+  let inS = null, ci = -1;
+  for (let k = 0; k < line.length; k++) {
+    const c = line[k];
+    if (inS) { if (c === inS) inS = null; }
+    else if (c === '"' || c === "'") inS = c;
+    else if (c === "#") { ci = k; break; }
+  }
+  const codePart = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : "";
+  let out = "";
+  codePart.split(/("[^"]*"|'[^']*'|"""[^"]*""")/).forEach((p, i) => {
+    out += i % 2 === 1 ? '<span class="s">' + esc(p) + "</span>" : esc(p).replace(KW, '<span class="k">$1</span>');
+  });
+  if (com) out += '<span class="c">' + esc(com) + "</span>";
+  return out;
+}
+function mk(parent, cls, html, x, y, w, h) {
+  const e = document.createElement("div");
+  e.className = cls || "";
+  if (html !== undefined && html !== null) e.innerHTML = html;
+  if (x !== undefined) e.style.left = x + "px";
+  if (y !== undefined) e.style.top = y + "px";
+  if (w !== undefined && w !== null) e.style.width = w + "px";
+  if (h !== undefined && h !== null) e.style.height = h + "px";
+  e.style.position = "absolute";
+  parent.appendChild(e);
+  return e;
+}
+const vis = (e, on) => e && e.classList.toggle("hide", !on);
+function codePanel(root, o) {
+  const lh = o.small ? 25 : 29;
+  const el = mk(root, "a code" + (o.tone && o.tone !== "dark" ? " " + o.tone : ""), "", o.x, o.y, o.w);
+  if (o.small) el.style.font = "500 15px/25px var(--f-mono)";
+  if (o.title) mk(el, "ttlbar", esc(o.title)).style.position = "static";
+  const lines = o.lines.map((t) => {
+    const s = document.createElement("span");
+    s.className = "ln";
+    s.innerHTML = o.plain ? esc(t) || " " : (pyhl(t) || " ");
+    el.appendChild(s);
+    return s;
+  });
+  const top = o.title ? 14 + 22 : 14;
+  return { el, lines, lh, x: o.x, y: o.y, w: o.w, h: el.offsetHeight || (lines.length * lh + 28 + (o.title ? 22 : 0)), lineY: (i) => o.y + top + i * lh };
+}
+function setLines(cp, s) {
+  const by = (k) => new Set([].concat(s[k] === undefined || s[k] === null ? [] : s[k]));
+  const hl = by("l"), dim = by("dim"), bad = by("bad"), good = by("good");
+  cp.lines.forEach((ln, i) => {
+    ln.classList.toggle("hl", hl.has(i));
+    ln.classList.toggle("dim", dim.has(i));
+    ln.classList.toggle("bad", bad.has(i));
+    ln.classList.toggle("good", good.has(i));
+  });
+}
+function fly(root, text, fx, fy, tx, ty, done) {
+  const c = mk(root, "chip", esc(text), fx, fy);
+  requestAnimationFrame(() => requestAnimationFrame(() => { c.style.left = tx + "px"; c.style.top = ty + "px"; }));
+  setTimeout(() => { c.style.opacity = "0"; if (done) done(); setTimeout(() => c.remove(), 250); }, 680);
+}
+function pill(v) {
+  const s = String(v);
+  const cls = /^(True|yes|✓|pass)/i.test(s) ? "t" : /^(False|NO|✗|fail)/.test(s) ? "f" : "n";
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+function cardHTML(it) {
+  let h = "";
+  if (it.lab) h += `<div class="lab">${esc(it.lab)}</div>`;
+  if (it.h) h += `<h4>${it.n ? `<span class="num ${it.numTone || ""}">${esc(it.n)}</span> ` : ""}${it.h}</h4>`;
+  if (it.d) h += `<p>${it.d}</p>`;
+  if (it.code) h += `<pre class="code" style="position:static;flex:none;margin:4px 0 0;padding:10px 0;font-size:15px;line-height:23px">${it.code.map((l) => `<span class="ln" style="padding-left:16px">${pyhl(l) || " "}</span>`).join("")}</pre>`;
+  if (it.after) h += `<p>${it.after}</p>`;
+  return h;
+}
+
+// ---------------- scenes ----------------
+const S = {};
+
+// ---- trace: code + memory boxes + list + frame + check + table + console ----
+S.trace = function (root, d) {
+  const codeW = d.codeW || 520;
+  const cp = codePanel(root, { x: 64, y: d.codeY || AREA.y, w: codeW, lines: d.code, title: d.codeTitle, small: d.small });
+  const ptr = mk(root, "ptr hide", "", 64 + 10, 0);
+  const RX = 64 + codeW + 30, RW = 1216 - RX;
+  let y = AREA.y;
+  const L = {};
+  if (d.list) {
+    const n = d.list.vals.length, iw = 66, gap = 10;
+    mk(root, "lname", esc(d.list.name), RX, y);
+    L.items = d.list.vals.map((v, k) => mk(root, "li", esc(v), RX + k * (iw + gap), y + 22));
+    if (!n) mk(root, "li gray", "[ ]", RX, y + 22).style.width = "120px";
+    d.list.vals.forEach((v, k) => mk(root, "lix", `[${k}]`, RX + k * (iw + gap), y + 76));
+    L.lptr = mk(root, "lptr hide", "", RX, y + 98);
+    L.iw = iw; L.gap = gap;
+    y += 122;
+  }
+  const mems = {};
+  const memBox = (name, x, yy) => {
+    const m = mk(root, "a mem", `<div class="nm">${esc(name)}</div><div class="bx empty">?</div>${d.types && d.types[name] ? `<div class="ty">${esc(d.types[name])}</div>` : ""}`, x, yy);
+    mems[name] = { el: m, bx: m.querySelector(".bx"), val: undefined };
+    return m;
+  };
+  const vars = d.vars || [];
+  const inlineChk = !!(d.table && vars.length && !d.locals && d.steps.some((s) => s.q) && RW - vars.length * 146 >= 200);
+  const perRow = Math.max(1, Math.floor((RW + 18) / 146));
+  vars.forEach((v, k) => memBox(v, RX + (k % perRow) * 146, y + Math.floor(k / perRow) * (d.types ? 120 : 100)));
+  if (vars.length) y += Math.ceil(vars.length / perRow) * (d.types ? 120 : 100) + 6;
+  let fbox = null;
+  if (d.locals) {
+    const fw = Math.min(RW, d.locals.length * 146 + 24);
+    fbox = mk(root, "a frameBox hide", `<div class="fl">inside ${esc(d.frameName || "the function")}</div>`, RX, y + 12, fw, 118);
+    d.locals.forEach((v, k) => memBox(v, RX + 14 + k * 146, y + 24));
+    y += 144;
+  }
+  let chk = null;
+  if (d.check !== false && d.steps.some((s) => s.q)) {
+    if (inlineChk) chk = mk(root, "a chk", `<span class="lab">${esc(d.checkLabel || "Check")}</span><span class="cq"></span>`, RX + vars.length * 146, y - 80, RW - vars.length * 146, 66);
+    else { chk = mk(root, "a chk", `<span class="lab">${esc(d.checkLabel || "Check")}</span><span class="cq"></span>`, RX, y, RW, 50); y += 62; }
+    if (inlineChk) chk.style.flexWrap = "wrap";
+  }
+  let tbl = null, tbody = null;
+  if (d.table) {
+    const tw = d.table.w || RW, tx = d.table.x || RX;
+    tbl = mk(root, "a", `<table class="tb compact"><thead><tr>${d.table.cols.map((c, i) => `<th style="${d.table.widths ? `width:${d.table.widths[i]}px` : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody></tbody></table>`, tx, d.table.y || y, tw);
+    tbody = tbl.querySelector("tbody");
+    y = (d.table.y || y) + 36 + (d.table.maxRows || 7) * 31 + 10;
+  }
+  let con = null;
+  if (d.console !== false) {
+    let cx, cy, cw, ch;
+    const codeBottom = cp.y + cp.el.offsetHeight + 14;
+    if (d.conAt === "left" || (d.conAt !== "right" && AREA.bottom - y < 90)) { cx = 64; cy = codeBottom; cw = codeW; ch = AREA.bottom - codeBottom; }
+    else { cx = RX; cy = y; cw = RW; ch = AREA.bottom - y; }
+    if (d.conBox) [cx, cy, cw, ch] = d.conBox;
+    if (ch >= 60) con = mk(root, "a con", `<div class="ct">${esc(d.conTitle || "Screen")}</div><div class="cl"></div>`, cx, cy, cw, ch);
+  }
+  const conLines = con ? con.querySelector(".cl") : null;
+  let shownOut = [], shownRows = [], last = -1;
+
+  function state(i) {
+    const st = { v: {}, out: [], rows: [], frame: false, gray: new Set(), p: -1 };
+    for (let k = 0; k <= i; k++) {
+      const s = d.steps[k];
+      if (s.frame === "open") st.frame = true;
+      if (s.frame === "close") { st.frame = false; (d.locals || []).forEach((n) => delete st.v[n]); }
+      if (s.v) for (const [kk, vv] of Object.entries(s.v)) { if (vv === null) delete st.v[kk]; else st.v[kk] = String(vv); }
+      [].concat(s.out === undefined ? [] : s.out).forEach((t) => st.out.push({ t, c: "" }));
+      [].concat(s.err === undefined ? [] : s.err).forEach((t) => st.out.push({ t, c: "err" }));
+      [].concat(s.ok === undefined ? [] : s.ok).forEach((t) => st.out.push({ t, c: "ok" }));
+      if (s.row) st.rows.push(s.row);
+      if (s.gray) s.gray.forEach((g) => st.gray.add(g));
+      if (s.p !== undefined) st.p = s.p;
+      if (s.clearOut) st.out = [];
+    }
+    return st;
+  }
+  return {
+    n: d.steps.length,
+    go(i, fwd) {
+      const s = d.steps[i], st = state(i);
+      const step1 = fwd && i === last + 1;
+      let codeNow = d.code;
+      for (let k = 0; k <= i; k++) if (d.steps[k].code) codeNow = d.steps[k].code;
+      if (cp._code !== codeNow) {
+        cp._code = codeNow;
+        cp.lines.forEach((ln, k) => { ln.innerHTML = codeNow[k] !== undefined ? (pyhl(codeNow[k]) || " ") : " "; });
+      }
+      setLines(cp, s);
+      if (s.l !== undefined && s.l !== null && !Array.isArray(s.l)) { ptr.classList.remove("hide"); ptr.style.top = (cp.lineY(s.l) + (cp.lh - 18) / 2) + "px"; }
+      else ptr.classList.add("hide");
+      if (fbox) vis(fbox, st.frame);
+      (d.locals || []).forEach((n) => vis(mems[n].el, st.frame));
+      for (const [name, m] of Object.entries(mems)) {
+        const nv = st.v[name];
+        if (nv === m.val) continue;
+        const apply = () => {
+          m.bx.textContent = nv === undefined ? "?" : nv;
+          m.bx.classList.toggle("empty", nv === undefined);
+          m.bx.classList.remove("pop"); void m.bx.offsetWidth;
+          if (nv !== undefined && step1) m.bx.classList.add("pop");
+        };
+        m.val = nv;
+        if (step1 && nv !== undefined && s.fly !== false) {
+          const r = m.el;
+          const tx = parseFloat(r.style.left) + 20, ty = parseFloat(r.style.top) + 38;
+          let fx = 64 + codeW - 170, fy = cp.lineY(typeof s.l === "number" ? s.l : 0);
+          if (s.from === "frame" && fbox) { fx = parseFloat(fbox.style.left) + 30; fy = parseFloat(fbox.style.top) + 40; }
+          if (s.from && typeof s.from === "object") { fx = s.from[0]; fy = s.from[1]; }
+          fly(root, nv, fx, fy, tx, ty, apply);
+        } else apply();
+      }
+      if (L.items) {
+        L.items.forEach((it, k) => { it.classList.toggle("cur", k === st.p); it.classList.toggle("gray", st.gray.has(k)); });
+        if (st.p >= 0) { L.lptr.classList.remove("hide"); L.lptr.style.left = (parseFloat(L.items[st.p].style.left) + L.iw / 2 - 9) + "px"; }
+        else L.lptr.classList.add("hide");
+      }
+      if (chk) chk.querySelector(".cq").innerHTML = s.q ? (typeof s.q === "string" ? esc(s.q) : `${esc(s.q[0])} → ${pill(s.q[1])}`) : "";
+      if (tbody) {
+        const same = step1 && st.rows.length >= shownRows.length;
+        if (!same) tbody.innerHTML = "";
+        const start = same ? shownRows.length : 0;
+        st.rows.slice(start).forEach((r) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = r.map((c, ci) => `<td class="${d.table.mono && d.table.mono.includes(ci) ? "mono" : ""}">${esc(c)}</td>`).join("");
+          tbody.appendChild(tr);
+        });
+        [...tbody.children].forEach((tr, k) => tr.classList.toggle("hl", !!s.row && k === st.rows.length - 1));
+        shownRows = st.rows;
+      }
+      if (conLines) {
+        const same = step1 && st.out.length >= shownOut.length;
+        if (!same) conLines.innerHTML = "";
+        st.out.slice(same ? shownOut.length : 0).forEach((o) => { const e = document.createElement("div"); e.className = "ol " + o.c; if (!same) e.style.animation = "none"; e.textContent = o.t; conLines.appendChild(e); });
+        while (conLines.scrollHeight > conLines.parentElement.clientHeight - 30 && conLines.children.length > 1) conLines.removeChild(conLines.firstChild);
+        shownOut = st.out;
+        if (s.crash && step1) { con.classList.remove("shake"); void con.offsetWidth; con.classList.add("shake"); }
+      }
+      last = i;
+      return s;
+    },
+  };
+};
+
+// ---- chain: if / elif / else as gates with a rolling ball ----
+S.chain = function (root, d) {
+  const codeW = d.codeW || 430;
+  const cp = d.code ? codePanel(root, { x: 64, y: AREA.y, w: codeW, lines: d.code, small: d.small }) : null;
+  const RX = cp ? 64 + codeW + 120 : 220;
+  const gw = d.gw || 330, gh = 54, sp = d.sp || 74, rw = d.rw || 1216 - (RX + gw + 70);
+  const y0 = AREA.y + 46;
+  const lab = mk(root, "a runlab", "", RX - 90, AREA.y + 4);
+  const all = d.checks.concat(d.els ? [Object.assign({ q: "else", els: true }, d.els)] : []);
+  const gates = all.map((c, k) => mk(root, "a gate", esc(c.q), RX, y0 + k * sp, gw, gh));
+  const verd = all.map((c, k) => { const v = mk(root, "a verdict hide", "", RX + gw - 40, y0 + k * sp - 14); v.style.zIndex = "5"; v.style.whiteSpace = "nowrap"; return v; });
+  const ress = all.map((c, k) => mk(root, "a res", esc(c.r), RX + gw + 70, y0 + k * sp, rw, gh));
+  const arr = all.map((c, k) => { const a = mk(root, "a ar hide", "", RX + gw + 10, y0 + k * sp + gh / 2 - 2, 46); return a; });
+  const ball = mk(root, "a ball", "", RX - 84, y0 - 4);
+  const steps = [];
+  d.runs.forEach((r, ri) => {
+    steps.push({ ri, kind: "start" });
+    r.res.forEach((b, k) => steps.push({ ri, kind: "check", k, b }));
+    const win = r.res.indexOf(true);
+    steps.push({ ri, kind: "result", k: win >= 0 ? win : all.length - 1 });
+  });
+  return {
+    n: steps.length,
+    go(i) {
+      const st = steps[i], r = d.runs[st.ri];
+      lab.innerHTML = `Run ${st.ri + 1}${d.runs.length > 1 ? " of " + d.runs.length : ""} · <span style="color:var(--amber)">${esc(r.label)}</span>`;
+      ball.textContent = r.ball;
+      gates.forEach((g) => g.classList.remove("never", "on"));
+      ress.forEach((x) => x.classList.remove("win", "lose"));
+      verd.forEach((v) => v.classList.add("hide"));
+      arr.forEach((a) => a.classList.add("hide"));
+      let cap = "", ck = "";
+      const qtext = (k) => (r.qs && r.qs[k]) || all[k].q;
+      const evalTo = st.kind === "start" ? -1 : st.kind === "check" ? st.k : r.res.length - 1;
+      for (let k = 0; k <= evalTo && k < r.res.length; k++) {
+        verd[k].className = "a verdict " + (r.res[k] ? "t" : "f");
+        verd[k].textContent = r.res[k] ? "True" : "False";
+      }
+      let line = r.line;
+      if (st.kind === "start") { ball.style.left = (RX - 84) + "px"; ball.style.top = (AREA.y - 40) + "px"; cap = r.startCap || `${r.label}. The checks are asked from the top, one at a time.`; }
+      if (st.kind === "check") {
+        ball.style.left = (RX - 84) + "px"; ball.style.top = (y0 + st.k * sp - 5) + "px";
+        gates[st.k].classList.add("on");
+        cap = `Is ${qtext(st.k)} ?  ${st.b ? "True." : "False, so move down to the next check."}`;
+        line = all[st.k].line;
+      }
+      if (st.kind === "result") {
+        const k = st.k;
+        const isElse = all[k].els && r.res.indexOf(true) < 0;
+        ball.style.left = (RX + gw + 3) + "px"; ball.style.top = (y0 + k * sp - 5) + "px";
+        ress[k].classList.add(r.bad ? "lose" : "win");
+        arr[k].classList.add("hide");
+        if (isElse) { verd[k].className = "a verdict n"; verd[k].textContent = "every other case"; }
+        for (let j = k + 1; j < all.length; j++) { gates[j].classList.add("never"); if (!(all[j].els)) { verd[j].className = "a verdict n"; verd[j].textContent = "never asked"; } }
+        if (isElse) for (let j = 0; j < k; j++) { /* all false shown */ }
+        const skipped = all.length - 1 - k;
+        cap = r.cap || (isElse ? `Nothing above was True, so else runs: ${all[k].r}.` : `First True wins: ${all[k].r}.${skipped ? ` The ${skipped} check${skipped > 1 ? "s" : ""} below ${skipped > 1 ? "are" : "is"} never asked.` : ""}`);
+        ck = r.ck || (r.bad ? "bad" : "good");
+        line = all[k].rline;
+      }
+      if (cp) setLines(cp, { l: line, dim: st.kind === "result" ? (r.dim || []) : [] });
+      return { cap: (st.kind === "check" && r.caps && r.caps[st.k]) || cap, ck: st.kind === "check" ? (r.cks && r.cks[st.k]) || "" : ck };
+    },
+  };
+};
+
+// ---- gates: and / or with switches and bulbs ----
+S.gates = function (root, d) {
+  const rows = [[true, true], [true, false], [false, true], [false, false]];
+  const P = [{ x: 64, t: "A and B", sub: "Both must be ON" }, { x: 652, t: "A or B", sub: "One is enough" }];
+  const parts = P.map((p, gi) => {
+    const box = mk(root, "a card", `<div class="gtitle">${p.t}</div><p style="color:var(--muted)">${p.sub}</p>`, p.x, AREA.y, 564, 250);
+    const o = {};
+    if (gi === 0) {
+      o.w1 = mk(root, "a wire", "", p.x + 30, AREA.y + 160, 60, 6);
+      o.A = mk(root, "a sw", "A", p.x + 90, AREA.y + 137, 120, 52);
+      o.w2 = mk(root, "a wire", "", p.x + 210, AREA.y + 160, 50, 6);
+      o.B = mk(root, "a sw", "B", p.x + 260, AREA.y + 137, 120, 52);
+      o.w3 = mk(root, "a wire", "", p.x + 380, AREA.y + 160, 60, 6);
+      o.bulb = mk(root, "a bulb", "", p.x + 440, AREA.y + 117, 92, 92);
+    } else {
+      o.w0 = mk(root, "a wire", "", p.x + 30, AREA.y + 160, 40, 6);
+      o.v1 = mk(root, "a wire", "", p.x + 70, AREA.y + 122, 6, 82);
+      o.wa = mk(root, "a wire", "", p.x + 70, AREA.y + 122, 70, 6);
+      o.wb = mk(root, "a wire", "", p.x + 70, AREA.y + 198, 70, 6);
+      o.A = mk(root, "a sw", "A", p.x + 140, AREA.y + 99, 120, 48);
+      o.B = mk(root, "a sw", "B", p.x + 140, AREA.y + 175, 120, 48);
+      o.wa2 = mk(root, "a wire", "", p.x + 260, AREA.y + 122, 90, 6);
+      o.wb2 = mk(root, "a wire", "", p.x + 260, AREA.y + 198, 90, 6);
+      o.v2 = mk(root, "a wire", "", p.x + 350, AREA.y + 122, 6, 82);
+      o.w3 = mk(root, "a wire", "", p.x + 350, AREA.y + 160, 90, 6);
+      o.bulb = mk(root, "a bulb", "", p.x + 440, AREA.y + 117, 92, 92);
+    }
+    return o;
+  });
+  const tb = mk(root, "a", `<table class="tb"><thead><tr><th>A</th><th>B</th><th>A and B</th><th>A or B</th></tr></thead><tbody>${rows.map((r) => `<tr class="off">${[r[0], r[1], r[0] && r[1], r[0] || r[1]].map((v) => `<td class="mono">${v ? "True" : "False"}</td>`).join("")}</tr>`).join("")}</tbody></table>`, 64, AREA.y + 270, 1152);
+  const trs = [...tb.querySelectorAll("tbody tr")];
+  const punch = d.punch ? mk(root, "a punch hide", d.punch, 64, AREA.y + 270, 1152) : null;
+  const n = 4 + (punch ? 1 : 0);
+  return {
+    n,
+    go(i) {
+      const r = rows[Math.min(i, 3)];
+      const sw = (e, on) => { e.className = "a sw " + (on ? "on" : "off"); e.textContent = (e === parts[0].A || e === parts[1].A ? "A " : "B ") + (on ? "ON" : "OFF"); };
+      parts.forEach((p, gi) => {
+        sw(p.A, r[0]); sw(p.B, r[1]);
+        const live = (e, on) => e && e.classList.toggle("live", on);
+        if (gi === 0) { live(p.w1, true); live(p.w2, r[0]); live(p.w3, r[0] && r[1]); p.bulb.classList.toggle("lit", r[0] && r[1]); p.bulb.textContent = r[0] && r[1] ? "True" : "False"; }
+        else { live(p.w0, true); live(p.v1, true); live(p.wa, true); live(p.wb, true); live(p.wa2, r[0]); live(p.wb2, r[1]); live(p.v2, r[0] || r[1]); live(p.w3, r[0] || r[1]); p.bulb.classList.toggle("lit", r[0] || r[1]); p.bulb.textContent = r[0] || r[1] ? "True" : "False"; }
+      });
+      trs.forEach((tr, k) => { tr.classList.toggle("off", k > i); tr.classList.toggle("hl", k === i); });
+      if (punch) { vis(punch, i >= 4); vis(tb, i < 4); }
+      return d.caps && d.caps[i] ? { cap: d.caps[i], ck: d.cks ? d.cks[i] : "" } : null;
+    },
+  };
+};
+
+// ---- split: one big job breaks into small ones ----
+S.split = function (root, d) {
+  const n = d.parts.length, gap = 14, w = (1152 - (n - 1) * gap) / n;
+  const whole = mk(root, "a card tone-teal", `<h4 style="font-size:26px;justify-content:center;text-align:center">${d.whole}</h4>`, 340, 250, 600, 120);
+  whole.style.justifyContent = "center";
+  const heads = d.parts.map((p, k) => mk(root, "a node", `<h4><span class="num">${k + 1}</span>${p.t}</h4>`, 340 + 300 - w / 2, 270, w, 70));
+  const descs = d.parts.map((p, k) => mk(root, "a card hide", `<p>${p.d}</p>`, 64 + k * (w + gap), AREA.y + 170, w, d.descH || 150));
+  const ticks = d.parts.map((p, k) => mk(root, "a hide", `<span class="pill t">${esc(d.tick || "✓ can be checked alone")}</span>`, 64 + k * (w + gap), AREA.y + 170 + (d.descH || 150) + 14));
+  const punch = d.punch ? mk(root, "a punch hide " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, 64, AREA.y + 380, 1152) : null;
+  const n2 = 3 + (punch ? 1 : 0) - (d.noTicks ? 1 : 0);
+  if (n > 5) heads.forEach((h) => { h.querySelector("h4").style.fontSize = "15px"; h.style.padding = "12px 10px"; });
+  return {
+    n: n2,
+    go(i) {
+      if (i === 0) { whole.style.left = "340px"; whole.style.top = "250px"; whole.style.width = "600px"; whole.style.height = "120px"; whole.style.opacity = "1"; }
+      else { whole.style.left = "64px"; whole.style.top = (AREA.y) + "px"; whole.style.width = "1152px"; whole.style.height = "62px"; whole.style.opacity = ".9"; }
+      heads.forEach((h, k) => {
+        if (i === 0) { h.style.left = (640 - w / 2) + "px"; h.style.top = "280px"; h.style.opacity = "0"; }
+        else { h.style.left = (64 + k * (w + gap)) + "px"; h.style.top = (AREA.y + 86) + "px"; h.style.opacity = "1"; h.style.transitionDelay = (k * 80) + "ms"; }
+      });
+      descs.forEach((e) => vis(e, i >= 2));
+      ticks.forEach((e) => vis(e, !d.noTicks && i >= 3));
+      if (punch) vis(punch, i >= n2 - 1);
+      return d.caps && d.caps[i] ? { cap: d.caps[i], ck: d.cks ? d.cks[i] : "" } : null;
+    },
+  };
+};
+
+// ---- tests: Expected before Actual ----
+S.tests = function (root, d) {
+  let tx = 64, tw = 1152;
+  if (d.code) { const cp = codePanel(root, { x: 64, y: d.codeY || AREA.y, w: d.codeW || 470, lines: d.code, small: d.small }); tx = 64 + (d.codeW || 470) + 26; tw = 1216 - tx; }
+  if (d.intro) mk(root, "a intro", d.intro, tx, AREA.y, tw);
+  const ty = AREA.y + (d.intro ? 48 : 0);
+  const tbl = mk(root, "a", `<table class="tb"><thead><tr>${d.cols.map((c, i) => `<th style="${d.widths ? "width:" + d.widths[i] + "px" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${d.rows.map((r) => `<tr>${r.map((c, ci) => `<td class="${(d.mono || []).includes(ci) ? "mono" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`, tx, ty, tw);
+  const trs = [...tbl.querySelectorAll("tbody tr")];
+  const passCol = d.passCol === undefined ? d.cols.length - 1 : d.passCol;
+  const steps = [];
+  d.phases.forEach((ph) => {
+    if (ph.each) d.rows.forEach((r, ri) => steps.push({ cols: ph.cols, row: ri, cap: ph.caps ? ph.caps[ri] : ph.cap, ck: ph.cks ? ph.cks[ri] : ph.ck }));
+    else steps.push({ cols: ph.cols, row: -1, cap: ph.cap, ck: ph.ck });
+  });
+  const punch = d.punch ? mk(root, "a punch hide " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, d.punchX || tx, d.punchY || AREA.bottom - 70, d.punchW || tw) : null;
+  if (punch) steps.push({ punch: true, cap: d.punchCap, ck: d.punchCk });
+  return {
+    n: steps.length,
+    go(i) {
+      const shown = d.rows.map(() => new Set());
+      let hlRow = -1;
+      for (let k = 0; k <= i; k++) {
+        const s = steps[k];
+        if (s.punch) continue;
+        if (s.row < 0) d.rows.forEach((r, ri) => s.cols.forEach((c) => shown[ri].add(c)));
+        else s.cols.forEach((c) => shown[s.row].add(c));
+        if (k === i && s.row >= 0) hlRow = s.row;
+      }
+      trs.forEach((tr, ri) => {
+        [...tr.children].forEach((td, ci) => {
+          td.classList.toggle("cellOff", !shown[ri].has(ci));
+          const v = td.textContent;
+          td.classList.toggle("pass", ci === passCol && /^(yes|✓|pass)/i.test(v));
+          td.classList.toggle("fail", ci === passCol && /^(NO|✗|fail)/.test(v));
+        });
+        const pv = tr.children[passCol] ? tr.children[passCol].textContent : "";
+        const revealed = shown[ri].has(passCol);
+        tr.classList.toggle("failrow", !!d.tint && revealed && /^(NO|✗)/.test(pv));
+        tr.classList.toggle("passrow", !!d.tint && revealed && /^(yes|✓)/i.test(pv));
+        tr.classList.toggle("hl", ri === hlRow && !(d.tint && revealed));
+      });
+      if (punch) vis(punch, !!steps[i].punch);
+      return { cap: steps[i].cap, ck: steps[i].ck };
+    },
+  };
+};
+
+// ---- number line: boundaries ----
+S.numline = function (root, d) {
+  const X0 = d.x0 || ((d.rules && d.rules.length) ? 330 : 150), X1 = d.x1 || 1150, Y = d.y || AREA.y + 210;
+  const px = (v) => X0 + (v - d.min) / (d.max - d.min) * (X1 - X0);
+  if (d.intro) mk(root, "a intro", d.intro, 64, AREA.y, 1152);
+  (d.zones || []).forEach((z) => mk(root, "a zone " + z.tone, esc(z.label), px(z.from), Y - 58, Math.max(30, px(z.to) - px(z.from)), 44));
+  mk(root, "a nl", "", X0 - 20, Y, X1 - X0 + 40, 6);
+  d.ticks.forEach((t) => { mk(root, "a tick", "", px(t) - 1, Y - 5); mk(root, "a tickl", esc(t), px(t) - 30, Y + 16); });
+  const mark = mk(root, "a mark hide", "", px(d.min) - 14, Y - 82);
+  const mv = mk(root, "a markv hide", "", px(d.min) - 45, Y - 112);
+  const rl = (d.rules || []).map((r, k) => {
+    mk(root, "a rulerow", esc(r.label), 64, Y + 62 + k * 52, 170);
+    return mk(root, "a hide", "", px(d.min) - 60, Y + 58 + k * 52, 120);
+  });
+  const hist = (d.rules || []).map(() => []);
+  const n = d.points.length + 1;
+  return {
+    n,
+    go(i) {
+      if (i === 0) { vis(mark, false); vis(mv, false); rl.forEach((e) => vis(e, false)); return { cap: d.cap0, ck: d.ck0 }; }
+      const p = d.points[i - 1];
+      const has = p.v !== null && p.v !== undefined;
+      const x = has ? px(Math.max(d.min, Math.min(d.max, p.v))) : X0 - 60;
+      vis(mark, has); vis(mv, true);
+      mark.style.left = (x - 14) + "px"; mv.style.left = (x - 60) + "px"; mv.style.width = "120px";
+      mv.textContent = p.label !== undefined ? p.label : String(p.v);
+      (d.rules || []).forEach((r, k) => {
+        const [t, tone] = r.fn(p.v);
+        rl[k].innerHTML = `<span class="pill ${tone}">${esc(t)}</span>`;
+        rl[k].style.left = (x - 60) + "px"; rl[k].style.textAlign = "center";
+        vis(rl[k], true);
+      });
+      return { cap: p.cap, ck: p.ck };
+    },
+  };
+};
+
+// ---- pipeline: steps of a process, with a travelling token ----
+S.pipeline = function (root, d) {
+  const n = d.nodes.length, rows = d.rows || 1, perRow = Math.ceil(n / rows), gap = d.gap || 46;
+  const w = (1152 - (perRow - 1) * gap) / perRow, h = d.h || (rows > 1 ? 150 : 190);
+  const y0 = AREA.y + (d.intro ? 56 : 8);
+  if (d.intro) mk(root, "a intro", d.intro, 64, AREA.y, 1152);
+  const pos = d.nodes.map((nd, k) => ({ x: 64 + (k % perRow) * (w + gap), y: y0 + Math.floor(k / perRow) * (h + 40) }));
+  const links = [];
+  d.nodes.forEach((nd, k) => { if (k < n - 1 && (k + 1) % perRow !== 0) links.push(mk(root, "a link", "", pos[k].x + w + 6, pos[k].y + h / 2, gap - 12, 4)); else links.push(null); });
+  const nodes = d.nodes.map((nd, k) => mk(root, "a node wait", `<h4><span class="num ${nd.tone || ""}">${nd.n || k + 1}</span>${nd.t}</h4>${nd.d ? `<p>${nd.d}</p>` : ""}${nd.code ? `<pre class="code" style="position:static;margin:4px 0 0;padding:8px 0;font-size:14.5px;line-height:22px">${nd.code.map((l) => `<span class="ln" style="padding-left:12px">${pyhl(l) || " "}</span>`).join("")}</pre>` : ""}`, pos[k].x, pos[k].y, w, h));
+  let back = null;
+  if (d.cycle) back = mk(root, "a hide", `<div style="border:3px dashed var(--teal);border-top:0;height:40px;border-radius:0 0 16px 16px"></div><div style="font:600 15px var(--f-body);color:var(--teal);text-align:center;margin-top:4px">${esc(d.cycle)}</div>`, pos[0].x + w / 2, pos[0].y + h + 6, pos[n - 1].x - pos[0].x);
+  const tok = mk(root, "a tok", "", pos[0].x + 14, pos[0].y - 11);
+  const seq = d.seq || d.nodes.map((_, k) => k);
+  const punch = d.punch ? mk(root, "a punch hide " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, 64, d.punchY || AREA.bottom - 72, 1152) : null;
+  return {
+    n: seq.length + (punch ? 1 : 0),
+    go(i) {
+      const k = seq[Math.min(i, seq.length - 1)];
+      const reached = new Set(seq.slice(0, Math.min(i, seq.length - 1) + 1));
+      nodes.forEach((nd, j) => { nd.classList.toggle("lit", j === k); nd.classList.toggle("wait", !reached.has(j)); });
+      links.forEach((l, j) => l && l.classList.toggle("lit", reached.has(j + 1)));
+      tok.style.left = (pos[k].x + w - 34) + "px"; tok.style.top = (pos[k].y - 11) + "px";
+      if (back) vis(back, i >= seq.length - 1);
+      if (punch) vis(punch, i >= seq.length);
+      const c = d.caps && d.caps[i];
+      return c ? { cap: c, ck: d.cks ? d.cks[i] : "" } : null;
+    },
+  };
+};
+
+// ---- compare: two columns, then the punchline ----
+S.compare = function (root, d) {
+  let y = AREA.y;
+  if (d.intro) { mk(root, "a intro", d.intro, 64, y, 1152); y += d.introH || 48; }
+  const h = d.h || (AREA.bottom - y - (d.punch ? 86 : 0));
+  const L = mk(root, "a card " + (d.left.tone ? "tone-" + d.left.tone : ""), cardHTML(d.left), 64, y, 563, h);
+  const R = mk(root, "a card " + (d.right.tone ? "tone-" + d.right.tone : ""), cardHTML(d.right), 653, y, 563, h);
+  const P = d.punch ? mk(root, "a punch " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, 64, AREA.bottom - 72, 1152) : null;
+  const n = 2 + (P ? 1 : 0);
+  return {
+    n,
+    go(i) { vis(L, true); vis(R, i >= 1); if (P) vis(P, i >= 2); const c = d.caps && d.caps[i]; return c ? { cap: c, ck: d.cks ? d.cks[i] : "" } : null; },
+  };
+};
+
+// ---- cards: a grid of cards, optionally one per step ----
+S.cards = function (root, d) {
+  let y = AREA.y;
+  if (d.intro) { mk(root, "a intro", d.intro, 64, y, 1152); y += d.introH || 48; }
+  const cols = d.cols || d.items.length, gap = 18, w = (1152 - (cols - 1) * gap) / cols;
+  const rowsN = Math.ceil(d.items.length / cols);
+  const avail = AREA.bottom - y - (d.punch ? 86 : 0);
+  const h = d.h || Math.min(avail / rowsN - (rowsN > 1 ? gap : 0), 330);
+  const els = d.items.map((it, k) => mk(root, "a card " + (it.tone ? "tone-" + it.tone : ""), cardHTML(it), 64 + (k % cols) * (w + gap), y + Math.floor(k / cols) * (h + gap), w, h));
+  const P = d.punch ? mk(root, "a punch " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, 64, d.punchY || AREA.bottom - 72, 1152) : null;
+  const n = (d.each ? d.items.length : 1) + (P ? 1 : 0);
+  return {
+    n,
+    go(i) {
+      els.forEach((e, k) => vis(e, !d.each || k <= i));
+      if (P) vis(P, i >= n - 1);
+      const c = d.caps && d.caps[i];
+      return c ? { cap: c, ck: d.cks ? d.cks[i] : "" } : null;
+    },
+  };
+};
+
+// ---- read: code / text panels with highlights per step ----
+S.read = function (root, d) {
+  const P = d.panels.map((p) => codePanel(root, p));
+  return {
+    n: d.steps.length,
+    go(i) {
+      const s = d.steps[i];
+      P.forEach((cp, k) => {
+        const pick = (key) => { const f = (s[key] || []).find((x) => x[0] === k); return f ? f[1] : []; };
+        setLines(cp, { l: pick("hl"), bad: pick("bad"), good: pick("good"), dim: pick("dim") });
+        if (s.show) vis(cp.el, s.show.includes(k));
+        else if (d.panels[k].at !== undefined) vis(cp.el, i >= d.panels[k].at);
+      });
+      return s;
+    },
+  };
+};
+
+// ---- table: a reference table, rows revealed or highlighted per step ----
+S.table = function (root, d) {
+  let y = d.y || AREA.y;
+  if (d.intro) { mk(root, "a intro", d.intro, 64, y, 1152); y += d.introH || 46; }
+  const tbl = mk(root, "a", `<table class="tb"><thead><tr>${d.cols.map((c, i) => `<th style="${d.widths ? "width:" + d.widths[i] + "px" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${d.rows.map((r) => `<tr>${r.map((c, ci) => `<td class="${(d.mono || []).includes(ci) ? "mono" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`, d.x || 64, y, d.w || 1152);
+  if (d.size) tbl.querySelector("table").style.fontSize = d.size + "px";
+  const trs = [...tbl.querySelectorAll("tbody tr")];
+  const P = d.punch ? mk(root, "a punch " + (d.punchTone ? "tone-" + d.punchTone : ""), d.punch, 64, d.punchY || AREA.bottom - 72, 1152) : null;
+  const steps = d.steps || (d.each ? d.rows.map((r, k) => ({ show: k + 1, hl: [k] })) : [{ show: d.rows.length }]);
+  const all = P ? steps.concat([{ show: d.rows.length, punch: true, cap: d.punchCap, ck: d.punchCk }]) : steps;
+  return {
+    n: all.length,
+    go(i) {
+      const s = all[i];
+      trs.forEach((tr, k) => { tr.classList.toggle("off", k >= (s.show === undefined ? d.rows.length : s.show)); tr.classList.toggle("hl", (s.hl || []).includes(k)); tr.classList.toggle("failrow", (s.bad || []).includes(k)); tr.classList.toggle("passrow", (s.good || []).includes(k)); });
+      if (P) vis(P, !!s.punch);
+      return { cap: s.cap || (d.caps && d.caps[i]), ck: s.ck || (d.cks && d.cks[i]) };
+    },
+  };
+};
+
+// ---- practice: the problem, a hint on the second click, a time bar ----
+S.practice = function (root, d) {
+  let y = AREA.y;
+  if (d.intro) { mk(root, "a intro", d.intro, 64, y, 1152); y += d.introH || 48; }
+  let x = 64;
+  (d.codes || []).forEach((c) => { const cp = codePanel(root, { x, y, w: c.w || 360, lines: c.lines, title: c.title, small: c.small }); x += (c.w || 360) + 18; });
+  const tw = d.tasksW || (1216 - x);
+  let tasks = null;
+  if (d.tasks) {
+    const tx = d.tasksX !== undefined ? d.tasksX : (tw >= 300 ? x : 64);
+    const ty = d.tasksY !== undefined ? d.tasksY : (tw >= 300 ? y : y + 250);
+    tasks = mk(root, "a card " + (d.tasksTone ? "tone-" + d.tasksTone : "tone-amber"), `<h4>${esc(d.tasks.h || "Your task")}</h4>${d.tasks.items.map((t, k) => `<p style="display:flex;gap:10px"><span class="num amber" style="width:26px;height:26px;font-size:13px">${k + 1}</span><span>${t}</span></p>`).join("")}${d.tasks.after ? `<p>${d.tasks.after}</p>` : ""}`, tx, ty, d.tasksW2 || (tw >= 300 ? tw : 1152), d.tasksH || null);
+  }
+  (d.extraHTML || []).forEach((e) => mk(root, e.cls || "a", e.html, e.x, e.y, e.w, e.h));
+  const hint = d.hint ? mk(root, "a punch tone-amber hide", "Hint: " + d.hint, d.hintX || 64, d.hintY || 512, d.hintW || 1152) : null;
+  mk(root, "timebar", "⏱ " + esc(d.time || ""), undefined, undefined).style.cssText += "";
+  return { n: hint ? 2 : 1, timebar: true, go(i) { if (hint) vis(hint, i >= 1); return null; } };
+};
+
+// ---- small custom scenes ----
+S.equals = function (root, d) {
+  mk(root, "a card", `<div class="lab">In mathematics</div><p style="font:700 30px var(--f-mono)">x = 5</p><p>"x and 5 are the same thing"</p>`, 64, AREA.y, 360, 150);
+  mk(root, "a card tone-teal", `<div class="lab">In programming</div><p style="font:700 30px var(--f-mono)">marks = 75</p><p>"put 75 into the box named marks"</p>`, 64, AREA.y + 170, 360, 150);
+  const boxM = mk(root, "a mem", `<div class="nm">marks</div><div class="bx empty">?</div>`, 500, AREA.y + 190);
+  const boxC = mk(root, "a mem", `<div class="nm">count</div><div class="bx empty">?</div>`, 760, AREA.y + 190);
+  const cp = codePanel(root, { x: 500, y: AREA.y, w: 420, lines: ["marks = 75", "count = 0", "count = count + 1"] });
+  const calc = mk(root, "a card tone-amber hide", `<div class="lab">Working it out</div><p class="cv" style="font:700 30px var(--f-mono)"></p>`, 960, AREA.y + 170, 256, 150);
+  const arrow = mk(root, "a hide", `<div style="font:700 34px var(--f-body);color:var(--teal)">← right to left</div>`, 520, AREA.y + 330);
+  const set = (box, v, pop) => { const b = box.querySelector(".bx"); b.textContent = v; b.classList.toggle("empty", v === "?"); if (pop) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } };
+  let last = -1;
+  return {
+    n: 6,
+    go(i, fwd) {
+      const step1 = fwd && i === last + 1; last = i;
+      const L = [0, 0, 1, 2, 2, 2][i];
+      setLines(cp, { l: L });
+      vis(arrow, i >= 1);
+      const cv = calc.querySelector(".cv");
+      vis(calc, i >= 3 && i <= 4);
+      cv.textContent = i === 3 ? "0" : "0 + 1 = 1";
+      // marks
+      if (i >= 1) { if (step1 && i === 1) fly(root, "75", 820, AREA.y + 14, 520, AREA.y + 230, () => set(boxM, "75", true)); else set(boxM, "75"); } else set(boxM, "?");
+      if (i >= 2) { if (step1 && i === 2) fly(root, "0", 760, AREA.y + 43, 780, AREA.y + 230, () => set(boxC, "0", true)); else if (i < 5) set(boxC, "0"); } else set(boxC, "?");
+      if (i === 3 && step1) fly(root, "0", 780, AREA.y + 230, 990, AREA.y + 230);
+      if (i >= 5) { if (step1 && i === 5) fly(root, "1", 990, AREA.y + 230, 780, AREA.y + 230, () => set(boxC, "1", true)); else set(boxC, "1"); }
+      return [
+        { cap: "In maths, = means two things are the same. In Python, = is an instruction: put this into that." },
+        { cap: "Read it from right to left: take 75 and put it into the box named marks." },
+        { cap: "count = 0 puts 0 into a new box called count." },
+        { cap: "count = count + 1. Move 1: look inside the box. It holds 0.", ck: "warn" },
+        { cap: "Move 2: add 1 to what you found. 0 + 1 = 1.", ck: "warn" },
+        { cap: "Move 3: put the result back into the same box. count is now 1. Impossible in maths, normal in code.", ck: "good" },
+      ][i];
+    },
+  };
+};
+
+S.glue = function (root, d) {
+  mk(root, "a lab runlab", "NUMBERS", 64, AREA.y);
+  mk(root, "a lab runlab", "TEXT", 653, AREA.y);
+  const tok = (x, y, t, cls) => mk(root, "a " + cls, esc(t), x, y);
+  const n1 = tok(130, AREA.y + 70, "5", "bigval"), n2 = tok(420, AREA.y + 70, "5", "bigval"), np = tok(285, AREA.y + 70, "+", "bigval");
+  const t1 = tok(700, AREA.y + 70, '"5"', "bigval"), t2 = tok(1000, AREA.y + 70, '"5"', "bigval"), tp = tok(880, AREA.y + 70, "+", "bigval");
+  const r1 = mk(root, "a card tone-green hide", `<h4>10</h4><p>Addition. The computer does arithmetic.</p>`, 64, AREA.y + 170, 563, 120);
+  const r2 = mk(root, "a card tone-amber hide", `<h4>"55"</h4><p>Joining. The computer glues the two texts together.</p>`, 653, AREA.y + 170, 563, 120);
+  const real = mk(root, "a card tone-red hide", `<h4>Where this bites you</h4><p>Anything a user types arrives as text, even if it looks like a number. Two students type 75 and 80, the program adds them, and gets <b>"7580"</b> instead of 155.</p>`, 64, AREA.y + 310, 1152, 130);
+  return {
+    n: 4,
+    go(i) {
+      const mv = (e, x) => e.style.left = x + "px";
+      if (i >= 1) { mv(n1, 260); mv(n2, 290); np.style.opacity = "0"; n1.style.opacity = "0"; n2.textContent = "10"; n2.style.color = "var(--green)"; }
+      else { mv(n1, 130); mv(n2, 420); np.style.opacity = "1"; n1.style.opacity = "1"; n2.textContent = "5"; n2.style.color = ""; }
+      if (i >= 2) { mv(t1, 840); mv(t2, 890); tp.style.opacity = "0"; t1.textContent = '"5'; t2.textContent = '5"'; t1.style.color = t2.style.color = "var(--amber)"; }
+      else { mv(t1, 700); mv(t2, 1000); tp.style.opacity = "1"; t1.textContent = '"5"'; t2.textContent = '"5"'; t1.style.color = t2.style.color = ""; }
+      vis(r1, i >= 1); vis(r2, i >= 2); vis(real, i >= 3);
+      return [
+        { cap: "The number 5 and the text \"5\" look the same to you. Watch what + does to each." },
+        { cap: "Two numbers: + adds them. 5 + 5 is 10.", ck: "good" },
+        { cap: "Two texts: + glues them end to end. \"5\" + \"5\" is \"55\".", ck: "warn" },
+        { cap: "Every beginner meets this bug, usually at 2 a.m. The fix comes when we meet input().", ck: "bad" },
+      ][i];
+    },
+  };
+};
+
+S.range = function (root, d) {
+  const cp = codePanel(root, { x: 64, y: AREA.y, w: 360, lines: ["for i in range(5):", "    print(i)"] });
+  const rows = d.rows || [
+    { call: "range(5)", vals: [0, 1, 2, 3, 4], stop: 5, note: "five numbers, starting at 0, stopping BEFORE 5" },
+    { call: "range(1, 6)", vals: [1, 2, 3, 4, 5], stop: 6, note: "starts at 1, stops before 6" },
+    { call: "range(0, 10, 2)", vals: [0, 2, 4, 6, 8], stop: 10, note: "counts up in twos, stops before 10" },
+  ];
+  const els = rows.map((r, k) => {
+    const y = AREA.y + 10 + k * 140;
+    const g = mk(root, "a hide", "", 450, y, 766, 120);
+    mk(g, "rulerow", esc(r.call), 0, 0);
+    r.vals.forEach((v, j) => { const b = mk(g, "li", esc(v), j * 78, 36); b.style.transitionDelay = (j * 120) + "ms"; });
+    mk(g, "li gray", `<s>${esc(r.stop)}</s>`, r.vals.length * 78 + 10, 36).style.borderStyle = "dashed";
+    mk(g, "", `<span class="pill a" style="white-space:nowrap">${esc(r.note)}</span>`, 0, 94, 760);
+    return g;
+  });
+  return {
+    n: rows.length + 1,
+    go(i) {
+      setLines(cp, { l: i === 0 ? [0, 1] : [] });
+      els.forEach((e, k) => vis(e, k <= i - 1 || (i === 0 && k === 0)));
+      return [
+        { cap: "range(5) prints 0 1 2 3 4. Five numbers, but 5 itself never appears." },
+        { cap: "range(5): it starts at zero and stops BEFORE five. Say it three times." },
+        { cap: "range(1, 6): starts at 1, stops before 6. Gives 1, 2, 3, 4, 5." },
+        { cap: "range(0, 10, 2): the third number is the step. 0, 2, 4, 6, 8. Again, 10 never appears.", ck: "good" },
+      ][i];
+    },
+  };
+};
+
+S.bars = function (root, d) {
+  if (d.intro) mk(root, "a intro", d.intro, 64, AREA.y, 1152);
+  const bars = d.bars.map((b, k) => {
+    const y = AREA.y + 70 + k * 100;
+    mk(root, "a", `<div style="font:700 20px var(--f-body);color:var(--teal-d)">${esc(b.label)}</div><div style="font:14.5px var(--f-body);color:var(--muted);width:250px">${esc(b.note)}</div>`, 64, y - 6, 260);
+    const bar = mk(root, "a bar " + (b.tone || ""), "", 340, y, 0, 46);
+    const v = mk(root, "a hide", `<span style="font:700 26px var(--f-mono);color:var(--ink)">${esc(b.value)}</span>`, 340, y + 6);
+    return { bar, v, w: b.w };
+  });
+  const P = d.punch ? mk(root, "a punch hide", d.punch, 64, AREA.bottom - 72, 1152) : null;
+  return {
+    n: bars.length + 1 + (P ? 1 : 0),
+    go(i) {
+      bars.forEach((b, k) => {
+        const on = k < i;
+        b.bar.style.width = (on ? Math.max(6, b.w * 720) : 0) + "px";
+        vis(b.v, on); b.v.style.left = (340 + (on ? Math.max(6, b.w * 720) : 0) + 16) + "px";
+      });
+      if (P) vis(P, i > bars.length);
+      return d.caps ? { cap: d.caps[i], ck: d.cks ? d.cks[i] : "" } : null;
+    },
+  };
+};
+
+
+// ---- stage: generic actors that move/show/change per step (cumulative) ----
+S.stage = function (root, d) {
+  const A = {};
+  (d.actors || []).forEach((a) => {
+    if (a.code) {
+      const cp = codePanel(root, { x: a.x, y: a.y, w: a.w, lines: a.code, title: a.title, small: a.small, tone: a.tone, plain: a.plain });
+      A[a.id] = { el: cp.el, cp, a, kind: "code" };
+    } else if (a.arrow) {
+      A[a.id] = { el: mk(root, "a arw", ""), a, kind: "arrow" };
+    } else {
+      A[a.id] = { el: mk(root, "a", ""), a, kind: "box" };
+    }
+  });
+  let last = -1;
+  const base = (a) => ({ x: a.x, y: a.y, w: a.w, h: a.h, x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, show: !a.hidden, cls: a.cls || "", html: a.html !== undefined ? a.html : (a.text !== undefined ? esc(a.text) : ""), style: a.style || "" });
+  return {
+    n: d.steps.length,
+    go(i, fwd) {
+      const step1 = fwd && i === last + 1; last = i;
+      const st = {};
+      for (const [id, o] of Object.entries(A)) st[id] = base(o.a);
+      for (let k = 0; k <= i; k++) {
+        const s = d.steps[k];
+        if (s.set) for (const [id, ch] of Object.entries(s.set)) { if (!st[id]) continue; Object.assign(st[id], ch); if (ch.text !== undefined) st[id].html = esc(ch.text); }
+      }
+      const s = d.steps[i];
+      for (const [id, o] of Object.entries(A)) {
+        const p = st[id], e = o.el;
+        if (o.kind === "arrow") {
+          const dx = p.x2 - p.x1, dy = p.y2 - p.y1, len = Math.max(0, Math.hypot(dx, dy) - 8);
+          e.className = "a arw " + p.cls + (p.show ? "" : " hide");
+          e.style.left = p.x1 + "px"; e.style.top = (p.y1 - 2) + "px"; e.style.width = len + "px";
+          e.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+          continue;
+        }
+        if (p.x !== undefined) e.style.left = p.x + "px";
+        if (p.y !== undefined) e.style.top = p.y + "px";
+        if (o.kind === "code") {
+          vis(e, p.show);
+          const pick = (key) => (s[key] && s[key][id]) || [];
+          setLines(o.cp, { l: pick("hl"), bad: pick("bad"), good: pick("good"), dim: pick("dim") });
+          continue;
+        }
+        if (p.w !== undefined) e.style.width = p.w + "px";
+        if (p.h !== undefined && p.h !== null) e.style.height = p.h + "px";
+        e.className = "a " + p.cls + (p.show ? "" : " hide");
+        if (e._html !== p.html) { e.innerHTML = p.html; e._html = p.html; }
+        if (e._style !== p.style) { e.style.cssText = e.style.cssText.replace(/;?\s*$/, ";") + p.style; e._style = p.style; }
+      }
+      if (step1 && s.fly) s.fly.forEach((f) => fly(root, f[0], f[1], f[2], f[3], f[4]));
+      return { cap: s.cap, ck: s.ck };
+    },
+  };
+};
+
+// ---------------- deck engine ----------------
+let si = 0, step = 0, scene = null, slideEl = null, capEl = null;
+const capOf = (sl, i) => (sl.caps && sl.caps[i]) || null;
+
+function build(i) {
+  const sl = D.slides[i];
+  if (slideEl) slideEl.remove();
+  slideEl = document.createElement("div");
+  slideEl.className = "slide";
+  stage.appendChild(slideEl);
+  scene = null; capEl = null;
+  if (sl.type === "cover" || sl.type === "section") {
+    const c = mk(slideEl, sl.type, `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><div class="cs">${sl.sub || ""}</div>${sl.badge ? `<div class="cb">${esc(sl.badge)}</div>` : ""}${sl.deco ? `<div class="deco">${esc(sl.deco)}</div>` : ""}`);
+    c.style.inset = "0";
+    scene = { n: 1, go() { return null; } };
+  } else if (sl.type === "summary") {
+    const c = mk(slideEl, "summary", `<div class="ck">${esc(sl.k)}</div><div class="ct">${sl.t}</div><ul>${sl.items.map((t, k) => `<li style="animation-delay:${200 + k * 350}ms">${t}</li>`).join("")}</ul><div class="nx">${sl.next || ""}</div>`);
+    c.style.inset = "0";
+    scene = { n: 1, go() { return null; } };
+  } else {
+    mk(slideEl, "kicker " + (sl.type || ""), esc(sl.k), undefined, undefined).style.cssText = "";
+    mk(slideEl, "ttl", sl.t);
+    if (sl.type === "practice" || sl.type === "solution") mk(slideEl, "badgeP " + sl.type, sl.type.toUpperCase());
+    mk(slideEl, "foot", esc(sl.foot || D.foot));
+    scene = S[sl.scene](slideEl, sl.d || {}, sl);
+    if (!scene.timebar) { capEl = mk(slideEl, "cap empty", `<span class="txt"></span>`); }
+    else {
+      const tb = slideEl.querySelector(".timebar");
+      if (tb) { slideEl.appendChild(tb); }
+    }
+    (sl.extras || []).forEach((e) => { e._el = mk(slideEl, "a " + (e.cls || ""), e.html, e.x, e.y, e.w, e.h); });
+  }
+  mk(slideEl, "ctr", "");
+}
+function render(fwd) {
+  const sl = D.slides[si];
+  const r = scene.go(step, fwd) || {};
+  (sl.extras || []).forEach((e) => vis(e._el, step >= (e.at || 0) && (e.until === undefined || step <= e.until)));
+  if (capEl) {
+    const cap = r.cap || capOf(sl, step);
+    const ck = r.ck || (sl.cks && sl.cks[step]) || "";
+    capEl.className = "cap" + (cap ? "" : " empty") + (ck ? " " + ck : "");
+    capEl.querySelector(".txt").textContent = cap || "";
+  }
+  slideEl.querySelector(".ctr").textContent = (si + 1) + " / " + D.slides.length + (scene.n > 1 ? "  ·  step " + (step + 1) + "/" + scene.n : "");
+  document.getElementById("pos").textContent = `Slide ${si + 1} of ${D.slides.length}${scene.n > 1 ? `  ·  step ${step + 1} of ${scene.n}` : ""}`;
+  document.getElementById("notes").innerHTML = `<b>Speaker notes · slide ${si + 1}</b>${esc(sl.notes || "")}`;
+  document.getElementById("jump").value = String(si);
+  document.getElementById("prev").disabled = si === 0 && step === 0;
+  document.getElementById("next").disabled = si === D.slides.length - 1 && step === scene.n - 1;
+  try { history.replaceState(null, "", "#s" + (si + 1)); } catch (e) {}
+}
+function goSlide(i, atEnd) {
+  if (i < 0 || i >= D.slides.length) return;
+  si = i; build(i); step = atEnd ? scene.n - 1 : 0;
+  if (atEnd) { for (let k = 0; k <= step; k++) scene.go(k, false); }
+  render(false);
+}
+function next() { if (step < scene.n - 1) { step++; render(true); } else goSlide(si + 1, false); }
+function prev() { if (step > 0) { step--; render(false); } else goSlide(si - 1, true); }
+
+// controls
+const jump = document.getElementById("jump");
+let lastGroup = null, og = null;
+D.slides.forEach((s, k) => {
+  const g = s.group || "";
+  if (g !== lastGroup) { og = document.createElement("optgroup"); og.label = g || D.title; jump.appendChild(og); lastGroup = g; }
+  const o = document.createElement("option"); o.value = String(k); o.textContent = (k + 1) + ". " + String(s.t).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); og.appendChild(o);
+});
+jump.addEventListener("change", () => goSlide(+jump.value, false));
+document.getElementById("next").addEventListener("click", next);
+document.getElementById("prev").addEventListener("click", prev);
+document.getElementById("again").addEventListener("click", () => goSlide(si, false));
+document.getElementById("full").addEventListener("click", () => { const r = frame.requestFullscreen && frame.requestFullscreen(); if (r && r.catch) r.catch(() => {}); });
+const notesEl = document.getElementById("notes");
+document.getElementById("nbtn").addEventListener("click", () => { notesEl.hidden = !notesEl.hidden; });
+document.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+  if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "n" || e.key === "N") notesEl.hidden = !notesEl.hidden;
+  else if (e.key === "f" || e.key === "F") document.getElementById("full").click();
+  else if (e.key === "Home") goSlide(0, false);
+  else if (e.key === "End") goSlide(D.slides.length - 1, false);
+});
+stage.addEventListener("click", (e) => { if (document.fullscreenElement === frame) next(); });
+function fit() {
+  const full = document.fullscreenElement === frame;
+  const w = full ? window.innerWidth : frame.clientWidth;
+  const h = full ? window.innerHeight : w * 720 / 1280;
+  const s = Math.min(w / 1280, h / 720);
+  stage.style.transform = `scale(${s})`;
+  if (full) { stage.style.left = (w - 1280 * s) / 2 + "px"; stage.style.top = (h - 720 * s) / 2 + "px"; }
+  else { stage.style.left = stage.style.top = "0px"; frame.style.height = 720 * s + "px"; }
+}
+window.addEventListener("resize", fit);
+document.addEventListener("fullscreenchange", fit);
+fit();
+let start = 0;
+try { const m = /^#s(\d+)$/.exec(location.hash); if (m) start = Math.min(D.slides.length - 1, Math.max(0, +m[1] - 1)); } catch (e) {}
+goSlide(start, false);
+window.__deck = { next, prev, goSlide, get pos() { return [si, step, scene.n]; }, count: D.slides.length };
+})();
+
+</script>
+
+</body>
+</html>
