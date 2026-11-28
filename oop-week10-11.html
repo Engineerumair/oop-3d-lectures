@@ -377,7 +377,7 @@ slides: [
 
 // ================= WEEK 10 · LECTURE 1 =================
 { type: `section`, group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `A parent that<br>makes promises`, sub: `Abstract classes and interfaces`,
-  notes: `Aim: by the end, students can (1) write an abstract class with one abstract method and one ordinary method, (2) predict the TypeError Python gives when a child forgets a method, and (3) explain why a loud error at creation time is better than a silent bug.\n\nTime plan: 10 min analogy, 20 min Payment example, 10 min interfaces, 20 min Problem 17.` },
+  notes: `Aim: by the end, students can (1) write an abstract class with one abstract method and one ordinary method, (2) predict the TypeError Python gives when a child forgets a method, and (3) explain why a loud error at creation time is better than a silent bug.\n\nTime plan: 10 min analogy, 15 min Payment example, 15 min interfaces and the fee-portal example, 20 min Problem 17. If time is short, set Problem 17 as homework.` },
 
 { group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `A form with blanks`, scene: `stage`,
   d: { actors: [
@@ -477,6 +477,64 @@ slides: [
       { l: 8, out: `True True`, cap: `print(isinstance(r, Printable), isinstance(r, Exportable)): r counts as both. Code that needs "something printable" can now accept it.`, ck: `good` } ] },
   notes: `Real output:\nReport: Fee defaulters\ntitle,Fee defaulters\nTrue True\n\nThe last three captions show the line that was run, because the calls are not on screen (to keep the code readable). Write them on the board:\nr.print_me()\nprint(r.to_csv())\nprint(isinstance(r, Printable), isinstance(r, Exportable))\n\nIf students ask about multiple inheritance in general: tell them it is safe for small interfaces like these, and risky for big classes with data. Composition (Week 5) is still the default.` },
 
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Interfaces: a gate pass or a contract?`, scene: `stage`,
+  d: { actors: [
+      { id: `hl`, cls: `lbl`, x: 64, y: 136, text: `C#, Java, C++` },
+      { id: `hr`, cls: `lbl`, x: 656, y: 136, text: `Python` },
+      { id: `gate`, cls: `box navy`, x: 64, y: 166, w: 560, h: 150, hidden: true, html: `<h5>Interface = a gate pass</h5><div class="say">The compiler stands at the gate. A class without the interface cannot be used where a sender is expected. <b>No pass, no entry</b> — the program does not even compile.</div>` },
+      { id: `g1`, cls: `tagp green`, x: 64, y: 340, text: `Sms : ISender  ✓ enters`, hidden: true },
+      { id: `g2`, cls: `tagp red`, x: 330, y: 340, text: `WhatsApp (no ISender)  ✗ compile error`, hidden: true },
+      { id: `open`, cls: `box green dash`, x: 656, y: 166, w: 560, h: 150, hidden: true, html: `<h5>No gate</h5><div class="say">Any object with a <span class="m">send()</span> method is accepted (duck typing). An interface is <b>not needed</b> to get in.</div>` },
+      { id: `con`, cls: `box amber`, x: 656, y: 334, w: 560, h: 190, hidden: true, html: `<h5>Interface = a written contract</h5><div class="say">Optional, but it still does three jobs:<br>① catches a missing method <b>early</b>, at creation<br>② tells every developer <b>what to write</b><br>③ lets tools (mypy, Pylance, isinstance) <b>check</b> the code</div>` },
+      { id: `p`, cls: `punch`, x: 64, y: 400, w: 560, h: 124, hidden: true, html: `Small job with one developer: duck typing is enough.<br>Many developers, or a costly mistake: write the contract.` } ],
+    steps: [
+      { set: { gate: { show: true } }, cap: `In C#, Java and C++ an interface is a gate pass: polymorphism is impossible without it.` },
+      { set: { g1: { show: true }, g2: { show: true } }, cap: `A class that has Send() but does not declare the interface is still stopped at the gate.`, ck: `bad` },
+      { set: { open: { show: true } }, cap: `Python has no gate, so the interface loses its first job.` },
+      { set: { con: { show: true } }, cap: `But it keeps three jobs. Like a contract for building a house: you could work without one, but it protects everyone when many people are involved.`, ck: `good` },
+      { set: { p: { show: true } }, cap: `Next: a real fee-portal example where the contract saves the day.`, ck: `good` } ] },
+  notes: `This is the answer to "if interfaces give polymorphism in other languages, is there any benefit in Python?". Yes — but a different benefit: early errors, clear rules for a team, and tool checking.\n\nTeacher note (do not overload weak students): Python also has typing.Protocol, which lets a type checker accept any class with the right methods without inheritance — like a C# interface that classes match automatically. Mention the name only if a strong student asks.\n\nNext slides: the fee portal, first without and then with a contract.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1 · A real example`, t: `The fee portal, without a contract`, scene: `trace`,
+  d: { codeW: 640, small: true, conAt: `right`, code: [`class JazzCash:`, `    def pay(self, amount):`, `        print("JazzCash: received Rs", amount)`, `    def refund(self, amount):`, `        print("JazzCash: returned Rs", amount)`, ``, `class EasyPaisa:                   # new vendor, forgot refund()`, `    def pay(self, amount):`, `        print("EasyPaisa: received Rs", amount)`, ``, `for g in [JazzCash(), EasyPaisa()]:   # fee season`, `    g.pay(45000)`, ``, `# two months later, a student withdraws`, `EasyPaisa().refund(45000)`],
+    steps: [
+      { l: [0, 1, 3], cap: `A university fee portal accepts fees through payment gateways. Every gateway must be able to pay and to refund.` },
+      { l: [6, 7], bad: [6], cap: `A new developer adds EasyPaisa. Duck typing, no interface. They write pay() and forget refund().` },
+      { l: 11, out: `JazzCash: received Rs 45000`, cap: `Fee season. Thousands of students pay.` },
+      { l: 8, out: `EasyPaisa: received Rs 45000`, cap: `EasyPaisa works perfectly. Every test passes, because every test only pays.`, ck: `good` },
+      { l: 14, cap: `Two months later a student withdraws and asks for a refund through EasyPaisa…` },
+      { l: 14, err: [`AttributeError: 'EasyPaisa' object`, `has no attribute 'refund'`], crash: true, cap: `…and the portal crashes, in front of the student, months after the code was written.`, ck: `bad` } ] },
+  notes: `Real output (Python 3.13):\nJazzCash: received Rs 45000\nEasyPaisa: received Rs 45000\nAttributeError: 'EasyPaisa' object has no attribute 'refund'\n\nThis is a realistic bug: refunds are rare, so the missing method hides for months. Duck typing only checks a method at the moment it is called.\n\nAsk: "Whose fault is it — the developer who forgot, or the design that let them forget?" Next slide: the same portal with a contract.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1 · A real example`, t: `The fee portal, with a contract`, scene: `trace`,
+  d: { codeW: 640, small: true, conAt: `right`, code: [`from abc import ABC, abstractmethod`, ``, `class PaymentGateway(ABC):           # the interface`, `    @abstractmethod`, `    def pay(self, amount): ...`, `    @abstractmethod`, `    def refund(self, amount): ...`, ``, `class JazzCash(PaymentGateway):`, `    ...                              # writes pay() and refund()`, ``, `class EasyPaisa(PaymentGateway):`, `    def pay(self, amount):`, `        print("EasyPaisa: received Rs", amount)`, ``, `gateways = [JazzCash(), EasyPaisa()]`],
+    steps: [
+      { l: [2, 3, 4, 5, 6], good: [2], cap: `One small interface: every gateway MUST have pay() and refund(). Any developer opens this one file and knows the rules.` },
+      { l: [11, 12], bad: [11], cap: `Same new developer, same mistake: EasyPaisa has pay() but no refund().` },
+      { l: 15, err: [`TypeError: Can't instantiate abstract class`, `EasyPaisa without an implementation`, `for abstract method 'refund'`], crash: true, cap: `The portal refuses to even create EasyPaisa — on the first test run, before a single student pays.`, ck: `good` },
+      { l: [11, 6], cap: `The message names the missing method. The developer adds refund() in two minutes. The bug never reaches a student.`, ck: `good` } ] },
+  notes: `Real output (Python 3.13), one line in Python, wrapped here:\nTypeError: Can't instantiate abstract class EasyPaisa without an implementation for abstract method 'refund'\n\nThe "..." in JazzCash stands for the same pay() and refund() as the previous slide.\n\nThis is the answer to "why do we still need interfaces in Python?":\n• Polymorphism: not needed — duck typing already gives it.\n• Safety: needed — the interface turns a months-later crash into a first-day error.\n• Team work: the interface is the one page of rules for every gateway developer.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Python uses interfaces itself`, scene: `trace`,
+  d: { codeW: 700, conAt: `right`, code: [`from collections.abc import Iterable, Sized`, ``, `class Bag:`, `    def __iter__(self):`, `        return iter([1, 2])`, `class Box:`, `    def __len__(self):`, `        return 3`, ``, `print(isinstance(Bag(), Iterable))`, `print(isinstance(Box(), Sized))`, `print(isinstance(Box(), Iterable))`],
+    steps: [
+      { l: 0, cap: `Python's own library has ready-made interfaces. Iterable means "can be looped over". Sized means "has a length".` },
+      { l: [2, 5], cap: `Bag and Box do NOT inherit from them. They just have the right special methods (Week 10, Lecture 2).` },
+      { l: 9, out: `True`, cap: `Bag has __iter__, so Python counts it as Iterable — no inheritance needed.`, ck: `good` },
+      { l: 10, out: `True`, cap: `Box has __len__, so it is Sized.`, ck: `good` },
+      { l: 11, out: `False`, cap: `Box has no __iter__, so it is not Iterable. Python's interfaces check what an object CAN do — duck typing and interfaces working together.`, ck: `good` } ] },
+  notes: `Real output (Python 3.13):\nTrue\nTrue\nFalse\n\nThis shows students that interfaces are not a Java idea forced onto Python: Python's own standard library is built on them (collections.abc has Iterable, Sized, Sequence, Mapping and more).\n\nThese built-in interfaces are special: they recognise a class by its methods, without inheritance. Our own ABCs (like PaymentGateway) need the child to inherit.` },
+
+{ group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `When to write an interface in Python`, scene: `table`,
+  d: { cols: [`Situation`, `Interface / ABC?`, `Why`], widths: [470, 200, 482], each: true, rows: [
+      [`A small program, 2–3 classes, one developer`, `Not needed`, `Duck typing is enough. Do not add rules nobody needs.`],
+      [`Many classes written by many developers`, `Yes`, `One file tells everyone what to write.`],
+      [`Plugins: outsiders add classes (gateways, SMS vendors)`, `Yes`, `You cannot read their code in advance; the contract checks it.`],
+      [`A missing method would be costly (fees, banking)`, `Yes`, `Fail on the first test day, not in front of a customer.`] ],
+    punch: `In C#, Java and C++ an interface is required for polymorphism. In Python it is a choice — make it when safety and team work matter.` },
+  caps: [`YAGNI: you aren't gonna need it. Start simple.`, `The interface is the team's rule book.`, `The fee portal was this case.`, `Same lesson as the "loud error" slide.`, `That is the whole difference in one sentence.`],
+  notes: `Students often over-use ABCs after learning them. This slide is the brake: a small script with two classes does not need an interface.\n\nThe four rows are the rule of thumb to remember for exams and projects.` },
+
 { group: `Week 10 · Lecture 1`, k: `Week 10 · Lecture 1`, t: `Abstract class or interface?`, scene: `table`,
   d: { cols: [``, `Abstract class`, `Interface`], widths: [260, 446, 446], each: true, rows: [
       [`Has blanks (abstract methods)?`, `Yes, at least one`, `Yes — only blanks`],
@@ -514,7 +572,7 @@ slides: [
     `An abstract class is a form with blanks: <b>class X(ABC)</b> plus <b>@abstractmethod</b>`,
     `Python refuses to create an object while any blank is still empty — a loud, early TypeError`,
     `An abstract class can still have data and finished methods (the template method pattern)`,
-    `An interface is an ABC with only blanks: it says what a class CAN do`,
+    `An interface is an ABC with only blanks: required in C#/Java/C++, a safety contract in Python`,
     `Best practice: if every child must do it, make it abstract — do not rely on memory` ],
   next: `Next lecture: teaching objects to work with print, ==, + and sorted().`,
   notes: `Ask three students to explain one line each, in their own words, before you move on.` },
@@ -782,6 +840,17 @@ slides: [
       { hl: { code: [4, 5, 6, 7, 8, 9] }, set: { data: { show: true } }, cap: `An exception is a normal object, so it can carry data: how much was needed, how much was there. super().__init__(msg) stores the message.` },
       { set: { data: { show: false }, net: { show: true }, netl: { show: true } }, cap: `Catching the family name catches every member. Like calling "Khan sahab!" in a room: every Khan turns around.`, ck: `good` } ] },
   notes: `This is inheritance (Week 7) and is-a, used for errors: InsufficientFunds IS-A BankError IS-A Exception.\n\nBest practice: one base exception for your module or project (BankError), and small specific children. Callers can then choose to catch one specific problem, or the whole family.\n\nThe message line is split into msg = ... first to keep it readable. The message is built in two steps only to keep the lines short; str(InsufficientFunds(1500, 1000)) gives "Need Rs 1500, only Rs 1000 available" (checked in Python 3.13).` },
+
+{ group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `Here duck typing is not enough`, scene: `trace`,
+  d: { codeW: 620, conAt: `right`, code: [`class SeatTaken:                  # no parent`, `    pass`, ``, `raise SeatTaken()`],
+    steps: [
+      { l: [0, 1], cap: `A booking system wants its own error, SeatTaken. Someone forgets the parent.` },
+      { l: 3, err: [`TypeError: exceptions must derive`, `from BaseException`], crash: true, cap: `Python refuses. For errors, the method names are not enough: an exception MUST inherit from the Exception family.`, ck: `bad` },
+      { l: 0, code: [`class SeatTaken(Exception):        # fixed`, `    pass`, ``, `try:`, `    raise SeatTaken("Seat 14 is taken")`, `except SeatTaken as e:`, `    print("Sorry:", e)`], clearOut: true, good: [0], cap: `Fixed with one word: (Exception). Now SeatTaken is a real error that raise and except understand.`, ck: `good` },
+      { l: 6, out: `Sorry: Seat 14 is taken`, cap: `Raised, caught and handled.`, ck: `good` },
+      { l: 0, cap: `Remember Week 9: duck typing gives polymorphism, but sometimes inheritance is required. This is that case — Python itself depends on the family name here.` } ] },
+  notes: `Real output (Python 3.13): TypeError: exceptions must derive from BaseException\nAfter the fix: Sorry: Seat 14 is taken\n\nThis closes the loop from Week 9 Lecture 2: duck typing gives polymorphism for ordinary methods, but raise and except work only with classes in the Exception family. except BankError: catching all its children (next slides) is also inheritance at work.` },
+
 
 { group: `Week 11 · Lecture 2`, k: `Week 11 · Lecture 2`, t: `try, except, else, finally at the ATM`, scene: `trace`,
   d: { codeW: 620, small: true, vars: [`amt`, `balance`, `left`], conAt: `right`, code: [`    def withdraw(self, amount):        # in Account`, `        if amount > self._balance:`, `            raise InsufficientFunds(amount, self._balance)`, `        self._balance = self._balance - amount`, `        return self._balance`, ``, `for amt in (1500, 400):`, `    acc = Account(1000)`, `    try:`, `        left = acc.withdraw(amt)`, `    except InsufficientFunds as e:`, `        print("Sorry:", e)`, `    else:`, `        print("Done. Left:", left)`, `    finally:`, `        print("Thank you for using the ATM")`],

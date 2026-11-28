@@ -838,6 +838,424 @@ S.price = (root) => {
   } };
 };
 
+// ================================================================
+// Clearing the confusion: overriding vs polymorphism (added Nov 2026)
+// ================================================================
+css(`
+.w3 { margin: 10px 0; padding: 8px 12px; border-radius: 10px; background: var(--tint2); transition: opacity 400ms; }
+.w3 b { color: var(--vio-d); }
+.w3.goal { background: var(--green-t); font-weight: 700; }
+.w3.no { background: var(--red-t); }
+.w3.no b { color: var(--red); }
+.plate.road { background: #A9BDBB; border: 3px solid #8FA6A4; color: #fff; font: 700 22px var(--f-body); display: flex; align-items: center; justify-content: center; }
+.plate.road.side { background: repeating-linear-gradient(90deg, #CDE8E4 0 34px, #BFE0DB 34px 68px); border: 3px dashed #1B7F5A; color: #1B7F5A; }
+.csres { font-size: 18px; }
+.csres b { font-family: var(--f-mono); }
+`);
+
+// A shelf of cards that fly in one by one, with a sign on top at the end.
+function shelf(W, items, sign, o) {
+  o = o || {};
+  const cols = o.cols || 3, SX = o.sx || [-345, 0, 345], SZ = [250, 18], cw = o.cw || 320;
+  W.ground(-640, -240, 1280, 440);
+  W.box({ y: -55, w: 1080, d: 12, h: 520, c: "#CFE9E6" });
+  [-540, 540].forEach((x) => W.box({ x, y: -10, w: 18, d: 100, h: 520, c: "#0A8F8A" }));
+  SZ.forEach((z) => W.box({ y: -10, z: z - 18, w: 1080, d: 100, h: 18, c: "#036672" }));
+  const cards = items.map((t, i) => W.box({ x: SX[i % cols], y: 0, z: SZ[Math.floor(i / cols)], w: cw, d: 14, h: 200, c: "#FFFFFF", front: `<div class="shelfcard" style="font-size:${o.fs || 22}px">${t}</div>` }));
+  const signB = W.box({ y: -10, z: 520, w: 1080, d: 24, h: 96, c: "#1B7F5A", cls: "hide", front: `<div class="nextsign">${sign}</div>` });
+  return (step, fwd) => {
+    cards.forEach((b, i) => {
+      const x = SX[i % cols], z = SZ[Math.floor(i / cols)];
+      W.show(b, i <= step);
+      if (i === step && fwd) { W.put(b, x, 0, z + 360); W.fly(b, [[x, 0, z]], 900, true, 150); }
+      else W.put(b, x, 0, z);
+    });
+    W.show(signB, step >= items.length);
+    W.cam({ x: 0, y: 0, s: .72, rz: 0, rx: 76, px: 0, py: 225 });
+  };
+}
+
+// ---------------- Three words, three meanings ----------------
+S.words = (root) => {
+  const W = World(root, VP);
+  W.ground(-440, -260, 1060, 660);
+  const card = el(root, "ov card", `<h4>Three words students mix up</h4>
+    <div class="w3"><b>Inheritance</b>: a child GETS its parent's code.</div>
+    <div class="w3"><b>Overriding</b>: a child REPLACES a method it got from its parent. No parent, nothing to replace.</div>
+    <div class="w3"><b>Polymorphism</b>: ONE call, DIFFERENT code runs, depending on the object.</div>
+    <div class="w3 goal">Polymorphism is the GOAL. Inheritance + overriding is a ROAD to it.</div>
+    <div class="w3 no"><b>Bus</b> has charge() but no parent. That is a shared NAME, not overriding.</div>`);
+  card.style.cssText = "left:40px;top:122px;width:520px;font-size:19px;";
+  const rows = [...card.querySelectorAll(".w3")];
+  const veh = W.cabinet(0, -80, { name: "class Vehicle", drawers: ["charge"], w: 580, fs: 22, dfs: 22 });
+  const kids = [[-145, "Bike(Vehicle)"], [145, "Rickshaw(Vehicle)"]].map(([x, n]) => W.cabinet(x, -80, { name: n, drawers: ["charge"], w: 260, fs: 19, dfs: 22, z: veh.top, c: "#0A8F8A" }));
+  const bus = W.cabinet(300, 190, { name: "class Bus", drawers: ["charge"], w: 210, fs: 20, dfs: 22, c: "#C9761F" });
+  const kTop = kids[0].top;
+  const inL = W.bb({ x: 0, y: -80, z: kTop + 40, cls: "hide", html: lab("built on Vehicle: they GET its charge", "", 22) });
+  const ovL = W.bb({ x: 0, y: -80, z: kTop + 40, cls: "hide", html: lab("each child covers charge with its own", "warn", 22) });
+  const fares = [["Rs 350", -145], ["Rs 550", 145]].map(([t, x]) => W.bb({ x, y: -80, z: kTop + 40, cls: "hide", html: lab(t, "good mono", 24) }));
+  const busL = W.bb({ x: 300, y: 190, z: 230, cls: "hide", html: lab("same name, no parent", "bad", 22) });
+  const balls = [W.ball(), W.ball()];
+  const caps = [
+    `Inheritance: Bike and Rickshaw are built on top of Vehicle. Without writing anything, they would use Vehicle's charge drawer.`,
+    `Overriding: each child puts its own charge drawer in front of the parent's. Python finds the child's drawer first.`,
+    `Polymorphism: the same call, v.charge(10), opens a different drawer for each object: Rs 350 for a Bike, Rs 550 for a Rickshaw.`,
+    `In C++, C# and Java this chain is the ONLY way to get polymorphism. That is why the three words feel like one idea.`,
+    `Python also accepts a class like Bus: charge() with no parent. It works in a loop, but it is not overriding anything. It just shares a name.`
+  ];
+  return { n: 5, W, go(step, fwd) {
+    W.clear(); veh.reset(); kids.forEach((k) => k.reset()); bus.reset();
+    rows.forEach((r, i) => { r.style.display = i <= step ? "" : "none"; });
+    kids.forEach((k) => W.show(k.dr.charge, step >= 1));
+    W.show(inL, step === 0); W.show(ovL, step === 1);
+    if (step === 1) kids.forEach((k) => k.mark("charge", "warn"));
+    fares.forEach((f) => W.show(f, false));
+    balls.forEach((b) => W.show(b, false));
+    if (step >= 2) {
+      kids.forEach((k, i) => {
+        const b = balls[i];
+        if (step === 2) {
+          W.show(b, true); b.say("v.charge(10)");
+          W.put(b, k._x, 320, 90);
+          W.fly(b, [k.at("charge")], 1700, fwd, 300 + i * 2100);
+          at(W, fwd, 2100 + i * 2100, () => { W.show(b, false); k.mark("charge", "hit"); W.show(fares[i], true); });
+        } else { k.mark("charge", "hit"); W.show(fares[i], true); }
+      });
+    }
+    W.show(bus, step >= 4); bus.classList.toggle("hide", step < 4);
+    W.show(busL, step >= 4);
+    if (step >= 4) bus.mark("charge", "warn");
+    W.cam(step >= 4 ? { x: 110, y: 70, s: .74, rz: 6, px: 330, py: 70 } : { x: 60, y: 30, s: .82, rz: 6, px: 330, py: 70 });
+    return { cap: caps[step], ck: step === 2 || step === 3 ? "good" : step === 4 ? "warn" : "" };
+  } };
+};
+
+// ---------------- The experiment: a Bus with no parent ----------------
+const BUSX_SRC = `class Vehicle:
+    def charge(self, km):
+        return 50
+class Bike(Vehicle):
+    def charge(self, km):
+        return super().charge(km) + 30 * km
+class Bus:                      # no parent!
+    def charge(self, km):
+        return super().charge(km) + 10 * km
+for v in [Bike(), Bus()]:
+    print(v.charge(10))`;
+const BUSX_OUT = ["350", "AttributeError: 'super' object has no attribute 'charge'"];
+
+S.busx = (root) => {
+  const W = World(root, VP);
+  W.ground(-460, -260, 960, 700);
+  const c = code(root, BUSX_SRC, { x: 40, y: 122, w: 540, fs: 16, title: "fares.py" });
+  const out = code(root, BUSX_OUT.join("\n"), { x: 40, y: 452, w: 560, fs: 14, cls: "out", title: "Output" });
+  const veh = W.cabinet(-170, -60, { name: "class Vehicle", drawers: ["charge"], w: 260, fs: 21, dfs: 22 });
+  const bike = W.cabinet(-170, -60, { name: "Bike(Vehicle)", drawers: ["charge"], w: 250, fs: 20, dfs: 22, z: veh.top, c: "#0A8F8A" });
+  const objc = W.cabinet(160, -60, { name: "object", drawers: [], w: 260, fs: 21, c: "#7E979D", body: "#E7EFEE" });
+  const bus = W.cabinet(160, -60, { name: "class Bus", drawers: ["charge"], w: 250, fs: 20, dfs: 22, c: "#C9761F" });
+  const busTop = objc.top + (bus.top - 0);
+  const ball = W.ball();
+  const noPar = W.bb({ x: 160, y: -60, z: 240, cls: "hide", html: lab("no parent written", "warn", 22) });
+  const bikeL = W.bb({ x: -170, y: -60, z: 250, cls: "hide", html: lab("50 + 30 × 10 = 350", "good mono", 22) });
+  const callOk = W.bb({ x: 160, y: -60, z: 250, cls: "hide", html: lab("charge() found: the CALL worked", "good", 22) });
+  const hidL = W.bb({ x: 160, y: -60, z: 250, cls: "hide", html: lab("object: Python's hidden parent", "", 20) });
+  const err = burst(W, 160, -60, 250, `AttributeError: 'super' object<br>has no attribute 'charge'`, 20);
+  const reuse = W.bb({ x: 160, y: -60, z: 310, cls: "hide", html: lab("the REUSE failed", "bad", 22) });
+  const caps = [
+    `Vehicle gives a base fare of Rs 50. Bike is built on Vehicle, overrides charge(), and asks its parent for the base fare with super().`,
+    `Bus also has a charge() method, but no parent is written: class Bus: on its own.`,
+    `The loop, first object: Bike. v.charge(10) opens Bike's drawer, and super() goes one level down to Vehicle's drawer: 50 + 300 = 350.`,
+    `Second object: Bus. Python only asks "does this object have charge()?". It does, so Bus.charge runs. Polymorphism worked, with no parent.`,
+    `Inside Bus.charge, super() means "my parent". Every class has a hidden parent called object, and object has no charge drawer: AttributeError.`,
+    `The CALL worked without a parent: that is polymorphism. The REUSE through super() needed a parent. Two different things. Fix: class Bus(Vehicle):`
+  ];
+  return { n: 6, W, go(step, fwd) {
+    W.clear(); veh.reset(); bike.reset(); bus.reset(); c.clear(); out.clear();
+    const lift = step >= 4;
+    W.show(objc, lift); objc.classList.toggle("hide", !lift);
+    W.moveGrp(bus, 160, -60, lift ? objc.top : 0);
+    W.show(bus, step >= 1); bus.classList.toggle("hide", step < 1);
+    c.hl(step === 0 ? [1, 2, 3, 4, 5, 6] : step === 1 ? [7, 8, 9] : step === 2 ? [10, 11, 6] : step === 3 ? [10, 11, 8] : []);
+    if (step >= 4) c.hl([9], "bad");
+    if (step === 5) c.hl([7], "dim");
+    const printed = step >= 4 ? 2 : step >= 2 ? 1 : 0;
+    BUSX_OUT.forEach((t, i) => out.line(i + 1, i < printed ? t : ""));
+    if (step >= 4) out.hl([2], "bad");
+    W.show(noPar, step === 1);
+    [bikeL, callOk, hidL, err, reuse].forEach((e) => W.show(e, false));
+    W.show(ball, false);
+    if (step >= 2) { bike.mark("charge", "hit"); veh.mark("charge", "hit"); }
+    if (step === 2) {
+      bike.reset(); veh.reset(); out.line(1, "");
+      W.show(ball, true); ball.say("v.charge(10)");
+      W.put(ball, -170, 330, 90);
+      W.fly(ball, [bike.at("charge")], 1600, fwd, 300);
+      at(W, fwd, 2000, () => { bike.mark("charge", "hit"); ball.say("super().charge(km)"); W.fly(ball, [veh.at("charge")], 1200, fwd, 0); });
+      at(W, fwd, 3400, () => { W.show(ball, false); veh.mark("charge", "hit"); W.show(bikeL, true); out.line(1, BUSX_OUT[0]); out.hl([1], "good"); });
+    } else if (step > 2) W.show(bikeL, step === 3 || step === 5);
+    if (step === 3) {
+      W.show(ball, true); ball.say("v.charge(10)");
+      W.put(ball, 160, 330, 90);
+      W.fly(ball, [bus.at("charge")], 1600, fwd, 300);
+      at(W, fwd, 2000, () => { W.show(ball, false); bus.mark("charge", "hit"); W.show(callOk, true); });
+    }
+    if (step >= 4) bus.mark("charge", "hit");
+    if (step === 4) {
+      out.line(2, "");
+      W.show(ball, true); ball.say("super().charge(km)");
+      W.put(ball, ...bus.at("charge"));
+      W.fly(ball, [objc.at("charge")], 1300, fwd, 900);
+      at(W, fwd, 2400, () => { W.show(ball, false); W.show(err, true); out.line(2, BUSX_OUT[1]); out.hl([2], "bad"); });
+    }
+    if (step === 5) { W.show(callOk, true); W.show(reuse, true); }
+    W.cam({ x: 20, y: 60, s: .82, rz: 6, px: 330, py: 100 });
+    return { cap: caps[step], ck: step === 2 || step === 3 ? "good" : step === 4 ? "bad" : step === 5 ? "good" : step === 1 ? "warn" : "" };
+  } };
+};
+
+// ---------------- Overriding needs something underneath ----------------
+const UNDER_SRC = `class Cycle(Vehicle):
+    pass                 # writes nothing
+print(Cycle().charge(10))
+
+class Cart:
+    pass                 # writes nothing
+print(Cart().charge(10))`;
+const UNDER_OUT = ["50", "AttributeError: 'Cart' object has no attribute 'charge'"];
+
+S.under = (root) => {
+  const W = World(root, VP);
+  W.ground(-460, -260, 960, 700);
+  const c = code(root, UNDER_SRC, { x: 40, y: 122, w: 540, fs: 17, title: "underneath.py" });
+  const out = code(root, UNDER_OUT.join("\n"), { x: 40, y: 360, w: 560, fs: 14, cls: "out", title: "Output" });
+  const note = el(root, "ov card", `<h4>Overriding is covering</h4>A child's method covers the parent's method, like a new poster over an old one. Peel yours off and the old one is still there. With no parent, there is nothing underneath: nothing to cover, nothing to fall back on.`);
+  note.style.cssText = "left:40px;top:450px;width:560px;font-size:18px;padding:12px 18px;";
+  const veh = W.cabinet(-170, -60, { name: "class Vehicle", drawers: ["charge"], w: 260, fs: 21, dfs: 22 });
+  const cyc = W.cabinet(-170, -60, { name: "Cycle(Vehicle)", drawers: [], w: 250, fs: 20, z: veh.top, c: "#0A8F8A" });
+  const objc = W.cabinet(160, -60, { name: "object", drawers: [], w: 260, fs: 21, c: "#7E979D", body: "#E7EFEE" });
+  const cart = W.cabinet(160, -60, { name: "class Cart", drawers: [], w: 250, fs: 20, z: objc.top, c: "#C9761F" });
+  const ball = W.ball();
+  const notHere = (x, z) => W.bb({ x, y: -60, z, cls: "hide", html: lab("not here…", "warn", 21) });
+  const nh1 = notHere(-170, 240), nh2 = notHere(160, 240);
+  const found = W.bb({ x: -170, y: -60, z: 290, cls: "hide", html: lab("found in the parent: 50", "good", 22) });
+  const err = burst(W, 160, -60, 250, `AttributeError: 'Cart' object<br>has no attribute 'charge'`, 20);
+  const caps = [
+    `Two classes that write NOTHING. The only difference: Cycle is built on Vehicle, Cart stands on Python's empty object.`,
+    `Cycle().charge(10): Python looks on Cycle first. Not there, so it goes one level down, to the parent. Found: 50. The parent's method is the safety net.`,
+    `Cart().charge(10): Python looks on Cart. Not there. Below it is only object, which knows nothing about fares.`,
+    `Overriding means covering the parent's method with your own. No parent, nothing to cover. Writing charge() in a class with no parent is just writing a method.`
+  ];
+  return { n: 4, W, go(step, fwd) {
+    W.clear(); veh.reset(); c.clear(); out.clear();
+    W.show(note, step === 3);
+    [nh1, nh2, found, err].forEach((e) => W.show(e, false));
+    W.show(ball, false);
+    c.hl(step === 1 ? [1, 2, 3] : step === 2 ? [5, 6, 7] : []);
+    const printed = step >= 2 ? 2 : step >= 1 ? 1 : 0;
+    UNDER_OUT.forEach((t, i) => out.line(i + 1, i < printed ? t : ""));
+    if (step >= 2) out.hl([2], "bad");
+    if (step >= 1) { veh.mark("charge", "hit"); W.show(found, step !== 2); }
+    if (step === 1) {
+      veh.reset(); W.show(found, false); out.line(1, "");
+      W.show(ball, true); ball.say("Cycle().charge(10)");
+      W.put(ball, -170, 330, 90);
+      W.fly(ball, [cyc.at("x")], 1400, fwd, 300);
+      at(W, fwd, 1800, () => { W.show(nh1, true); W.fly(ball, [veh.at("charge")], 1100, fwd, 0); });
+      at(W, fwd, 3000, () => { W.show(ball, false); veh.mark("charge", "hit"); W.show(found, true); out.line(1, UNDER_OUT[0]); out.hl([1], "good"); });
+    }
+    if (step === 2) {
+      out.line(2, "");
+      W.show(ball, true); ball.say("Cart().charge(10)");
+      W.put(ball, 160, 330, 90);
+      W.fly(ball, [cart.at("x")], 1400, fwd, 300);
+      at(W, fwd, 1800, () => { W.show(nh2, true); W.fly(ball, [objc.at("x")], 1100, fwd, 0); });
+      at(W, fwd, 3000, () => { W.show(ball, false); W.show(nh2, false); W.show(err, true); out.line(2, UNDER_OUT[1]); out.hl([2], "bad"); });
+    }
+    if (step === 3) W.show(err, true);
+    W.cam({ x: 20, y: 60, s: .82, rz: 6, px: 330, py: 100 });
+    return { cap: caps[step], ck: step === 1 ? "good" : step === 2 ? "bad" : step === 3 ? "good" : "" };
+  } };
+};
+
+// ---------------- Two roads to polymorphism ----------------
+S.roads = (root) => {
+  const W = World(root, VP);
+  W.ground(-660, -320, 1320, 680);
+  W.plate(0, -140, 860, 96, "road", "Road 1 · a common parent or interface + overriding");
+  const side = W.plate(0, 170, 860, 96, "road side hide", "Road 2 · duck typing · Python only");
+  const start = W.board(-540, 15, "v.charge(10)", { w: 220, pole: 70, c: "#036672", fs: 22 });
+  W.board(540, 15, "Polymorphism", { w: 220, pole: 70, c: "#1B7F5A", fs: 22 });
+  // the toll gate on the motorway: the compiler checks the type before the program runs
+  const gate = W.grp(0, -140, 0);
+  [-62, 62].forEach((dx) => W.box({ x: dx, w: 16, d: 24, h: 120, c: "#5B7275" }, gate));
+  W.box({ z: 120, w: 160, d: 28, h: 40, c: "#AC3B2A", front: `<div class="ftxt" style="font-size:18px;letter-spacing:.05em">TYPE CHECK</div>` }, gate);
+  const bar = W.box({ w: 110, d: 8, h: 120, c: "#AC3B2A", cls: "stop hide", front: `<div class="stopbar"></div>` }, gate);
+  const langs = W.bb({ x: 0, y: -140, z: 200, html: lab("C++ · C# · Java · Python", "", 22) });
+  const ok = W.bb({ x: 300, y: -140, z: 210, cls: "hide", html: lab("has the pass: a common type", "good", 21) });
+  const stop = W.bb({ x: -330, y: -140, z: 200, cls: "hide", html: lab("no common type: compile error", "bad", 21) });
+  const gives = W.bb({ x: 0, y: -140, z: 280, cls: "hide", html: lab("only this road also gives: shared code · defaults · super() · guarantees", "warn", 21) });
+  const bA = W.ball(), bB = W.ball(), bC = W.ball();
+  const caps = [
+    `Think of polymorphism as a destination: you want to get from a call, v.charge(10), to "each object answers its own way".`,
+    `Road 1, the motorway: a common parent class or interface, plus overriding. A toll gate checks the TYPE before the program even runs.`,
+    `An object without the common type is stopped at the gate. In C++, C# and Java the program does not compile. This is the ONLY road in those languages.`,
+    `Python also has a side road with no gate: duck typing. Any object with a method of the right name gets through, and Python checks only while running.`,
+    `The side road does not make the motorway useless. Only the motorway gives shared code, defaults, super() and guarantees.`
+  ];
+  return { n: 5, W, go(step, fwd) {
+    W.clear();
+    [bA, bB, bC].forEach((b) => W.show(b, false));
+    W.show(bar, false); [ok, stop, gives].forEach((e) => W.show(e, false));
+    side.classList.toggle("hide", step < 3);
+    W.show(langs, step >= 1);
+    if (step === 1) {
+      W.show(bA, true); bA.say("Bike: a Vehicle");
+      W.put(bA, -520, -140, 30);
+      W.fly(bA, [[0, -140, 30], [470, -140, 30]], 3000, fwd, 300);
+      at(W, fwd, 3300, () => W.show(ok, true));
+    }
+    if (step === 2) {
+      W.show(bB, true); bB.say("Bus: no parent");
+      W.put(bB, -520, -140, 30);
+      W.fly(bB, [[-90, -140, 30]], 1600, fwd, 300);
+      at(W, fwd, 1900, () => { W.show(bar, true); W.show(stop, true); });
+    }
+    if (step === 3) {
+      W.show(bC, true); bC.say("Bus: has charge()");
+      W.put(bC, -520, 170, 30);
+      W.fly(bC, [[0, 170, 30], [470, 170, 30]], 3000, fwd, 300);
+    }
+    if (step === 4) W.show(gives, true);
+    W.cam({ x: 0, y: 20, s: .66, rz: 4, rx: 52, px: 0, py: 70 });
+    return { cap: caps[step], ck: step === 2 ? "bad" : step === 3 ? "good" : step === 4 ? "warn" : "" };
+  } };
+};
+
+// ---------------- Why Python allows the side road ----------------
+const CS_SRC = `class Sms   { public void Send(string m) {...} }
+class Email { public void Send(string m) {...} }
+
+var list = new List<object> { new Sms(), new Email() };
+foreach (var s in list)
+    s.Send("Fee due");`;
+const PY_SRC = `class Sms:
+    def send(self, m):
+        print("SMS:", m)
+class Email:
+    def send(self, m):
+        print("Email:", m)
+
+for s in [Sms(), Email()]:
+    s.send("Fee due")`;
+
+S.csharp = (root) => {
+  const W = World(root, VP);
+  W.ground(-640, -300, 1280, 600);
+  W.cam({ x: 0, y: 0, s: .8, rz: 0, rx: 60, px: 0, py: 60 }, true);
+  const cs = code(root, CS_SRC, { x: 40, y: 122, w: 590, fs: 15, title: "C# · Program.cs" });
+  const csBad = el(root, "ov card red csres", `<h4>The compiler refuses</h4><b>error CS1061: 'object' does not contain a definition for 'Send'</b><br>Fix: interface <b>ISender</b>, then <b>Sms : ISender</b>, <b>Email : ISender</b>.`);
+  csBad.style.cssText = "left:40px;top:296px;width:590px;font-size:16px;padding:12px 18px;";
+  const pyc = code(root, PY_SRC, { x: 650, y: 122, w: 590, fs: 15, title: "Python · senders.py" });
+  const pyOut = code(root, "SMS: Fee due\nEmail: Fee due", { x: 650, y: 370, w: 590, fs: 15, cls: "out", title: "Output" });
+  const why = el(root, "ov card", `<h4>Why the difference?</h4>In C#, the parent's first job is to PROMISE the compiler that the method exists. Python checks nothing before running, so that job disappears. The parent's other jobs (shared code, defaults, guarantees) do not.`);
+  why.style.cssText = "left:40px;top:478px;width:1200px;font-size:17px;padding:10px 20px;";
+  const caps = [
+    `In C#, two classes that both have Send(), put in one list.`,
+    `The compiler stops it before it runs: the list holds "object", and object has no Send(). Add a common interface and it compiles.`,
+    `The same thing in Python: no parent, no interface. It runs and prints both lines. Python looks for send() only at the moment the line runs.`,
+    `C# developers have seen this before: with List<dynamic>, C# also stops checking. Python is "dynamic" all the time.`
+  ];
+  return { n: 4, W, go(step) {
+    cs.clear(); pyc.clear();
+    W.show(csBad, step >= 1);
+    if (step === 1) cs.hl([6], "bad");
+    W.show(pyc.el, step >= 2); W.show(pyOut.el, step >= 2);
+    if (step === 2) { pyc.hl([8, 9]); pyOut.hl([1, 2], "good"); }
+    W.show(why, step >= 3);
+    return { cap: caps[step], ck: step === 1 ? "bad" : step === 2 ? "good" : step === 3 ? "good" : "" };
+  } };
+};
+
+// ---------------- What each language depends on ----------------
+const LANGS = [
+  `<b>C++</b>A common base class with virtual functions, used through a pointer or reference. Checked before running.`,
+  `<b>Java</b>A common superclass or an interface. Methods can be overridden by default. Checked before running.`,
+  `<b>C#</b>A common base class (virtual / override), an abstract class, or an interface. Checked before running.`,
+  `<b>Python</b>Only the method name (duck typing). A parent or interface is optional. Checked while running.`
+];
+S.langs = (root) => {
+  const W = World(root, VP);
+  const play = shelf(W, LANGS, "Python: the parent is optional for polymorphism, but it is the only way to get reuse, defaults, super() and guarantees.", { cols: 2, sx: [-270, 270], cw: 500, fs: 22 });
+  const caps = [
+    `C++: no virtual, no polymorphism. You will see this in Week 12.`,
+    `Java: this is why Java code is full of interfaces.`,
+    `C#: methods cannot be overridden unless they are marked virtual.`,
+    `Python is the odd one out: it decides at the last moment, by name.`,
+    `So in Python the question is not "how do I get polymorphism?" but "what else do I need: shared code, a default, a guarantee?"`
+  ];
+  return { n: 5, W, go(step, fwd) { W.clear(); play(step, fwd); return { cap: caps[step], ck: step === 4 ? "good" : "" }; } };
+};
+
+// ---------------- Why overriding still matters: the fare goes up ----------------
+S.fare = (root) => {
+  const W = World(root, VP);
+  W.ground(-640, -280, 1280, 640);
+  const veh = W.cabinet(-120, -60, { name: "class Vehicle", drawers: ["charge"], w: 740, fs: 23, dfs: 22 });
+  const drTxt = veh.dr.charge.front.firstChild;
+  const XS = [-360, -120, 120], NAMES = ["Bike(Vehicle)", "Rickshaw(Vehicle)", "Bus(Vehicle)"];
+  const kids = XS.map((x, i) => W.cabinet(x, -60, { name: NAMES[i], drawers: ["charge"], w: 225, fs: 18, dfs: 21, z: veh.top, c: "#0A8F8A" }));
+  const lone = W.cabinet(450, -60, { name: "Bus · no parent", drawers: ["charge"], w: 225, fs: 18, dfs: 21, c: "#C9761F" });
+  const OLD = ["Rs 350", "Rs 550", "Rs 150"], NEW = ["Rs 370", "Rs 570", "Rs 170"];
+  const fl = XS.map((x) => W.bb({ x, y: -60, z: kids[0].top + 34, html: "" }));
+  const lf = W.bb({ x: 450, y: -60, z: 240, html: "" });
+  const sign = W.bb({ x: -120, y: -60, z: 330, cls: "hide", html: lab("Duck typing shares a NAME. Inheritance shares CODE.", "good", 24) });
+  const caps = [
+    `A 10 km ride. Three vehicles are built on Vehicle and use super() for the base fare. One Bus has no parent, so it copied the number 50 into its own code.`,
+    `The government raises the base fare to Rs 70. We change ONE line, in Vehicle.`,
+    `Every child that overrides with super() picks up the new fare automatically: 370, 570, 170.`,
+    `The copy-paste Bus still charges Rs 150. No error, no warning: just silently wrong, until someone remembers it.`,
+    `So overriding still matters in Python: not to GET polymorphism, but to SHARE code safely. Change it in one place, every child follows.`
+  ];
+  return { n: 5, W, go(step) {
+    W.clear(); veh.reset(); kids.forEach((k) => k.reset()); lone.reset();
+    drTxt.innerHTML = step >= 1 ? "charge: base Rs 70" : "charge: base Rs 50";
+    if (step >= 1) veh.mark("charge", "warn");
+    kids.forEach((k, i) => {
+      if (step >= 2) k.mark("charge", "hit");
+      fl[i].in.innerHTML = lab(step >= 2 ? NEW[i] : OLD[i], step >= 2 ? "good mono" : "mono", 24);
+    });
+    lf.in.innerHTML = lab(step >= 3 ? "Rs 150 · still the old 50" : "Rs 150 · wrote 50 itself", step >= 3 ? "bad mono" : "warn mono", 22);
+    if (step >= 3) lone.mark("charge", "bad");
+    W.show(sign, step === 4);
+    W.cam({ x: 0, y: 30, s: .7, rz: 4, px: 0, py: 95 });
+    return { cap: caps[step], ck: step === 2 || step === 4 ? "good" : step === 3 ? "bad" : step === 1 ? "warn" : "" };
+  } };
+};
+
+// ---------------- What only inheritance gives you ----------------
+const GIVES = [
+  `<b>1 · Write once</b>Shared code lives in the parent: the base fare. Change it in one place.`,
+  `<b>2 · A default</b>A child that writes nothing gets the parent's method (Cycle got 50).`,
+  `<b>3 · Extend with super()</b>Reuse the parent's part and add your own.`,
+  `<b>4 · A guarantee</b>An abstract parent stops a class that forgot a method. Next slide.`,
+  `<b>5 · Family checks</b>isinstance(v, Vehicle). In Week 11: except BankError.`,
+  `<b>6 · Sometimes required</b>Exceptions must inherit from Exception (Week 11).`
+];
+S.gives = (root) => {
+  const W = World(root, VP);
+  const play = shelf(W, GIVES, "Duck typing shares a NAME. Inheritance shares CODE and PROMISES.", { fs: 21 });
+  const caps = [
+    `Write once: the fare example.`,
+    `A default: the Cycle example.`,
+    `Extend with super(): how Bike reused the base fare.`,
+    `A guarantee: that is the next slide, the abstract base class.`,
+    `Family checks: isinstance, and in Week 11, catching a whole family of errors at once.`,
+    `Sometimes required: Python insists on inheritance for exceptions. Duck typing is refused there.`,
+    `Keep this sentence in mind for the rest of the course.`
+  ];
+  return { n: 7, W, go(step, fwd) { W.clear(); play(step, fwd); return { cap: caps[step], ck: step === 6 ? "good" : "" }; } };
+};
+
 // ---------------- Making the promise explicit ----------------
 const ABC_SRC = `from abc import ABC, abstractmethod
 class Shape(ABC):
@@ -1098,6 +1516,14 @@ window.OOP3D.run({
     { type: "cover", scene: "cover", k: "WEEK 9 · LECTURE 2", t: "If it quacks like a duck", sub: "Duck typing, and an honest look at what Python checks", badge: "OOP in Python · BS Computer Science" },
     { scene: "duck", k: "WEEK 9 · LECTURE 2", t: "No parent class anywhere" },
     { scene: "price", k: "WEEK 9 · LECTURE 2", t: "The freedom, and the price" },
+    { scene: "words", k: "WEEK 9 · LECTURE 2", t: "Three words, three meanings" },
+    { scene: "busx", k: "WEEK 9 · LECTURE 2", t: "The experiment: a Bus with no parent" },
+    { scene: "under", k: "WEEK 9 · LECTURE 2", t: "Overriding needs something underneath" },
+    { scene: "roads", k: "WEEK 9 · LECTURE 2", t: "Two roads to polymorphism" },
+    { scene: "csharp", k: "WEEK 9 · LECTURE 2", t: "Why Python allows the side road" },
+    { scene: "langs", k: "WEEK 9 · LECTURE 2", t: "What each language depends on" },
+    { scene: "fare", k: "WEEK 9 · LECTURE 2", t: "Why overriding still matters: the fare goes up" },
+    { scene: "gives", k: "WEEK 9 · LECTURE 2", t: "What only inheritance gives you" },
     { scene: "abc", k: "WEEK 9 · LECTURE 2", t: "Making the promise explicit" },
     { type: "practice", scene: "practice", k: "PRACTICE", t: "Problem 16 · Three experiments" },
     { type: "solution", scene: "solution", k: "SOLUTION", t: "Problem 16 · When the failure arrives" },
